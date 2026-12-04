@@ -228,7 +228,7 @@ namespace mp
         m.highTameDb = op.highTameDb;
         m.ceilingDb  = op.ceilingDb;
         m.releaseMs  = gp.limiterReleaseMs;
-        m.pushDb     = inLufs > -69.0f ? juce::jlimit (0.0f, 24.0f, target.lufs - inLufs) : 0.0f;
+        m.pushDb     = inLufs > -69.0f ? juce::jlimit (0.0f, 36.0f, target.lufs - inLufs) : 0.0f;
         return m;
     }
 

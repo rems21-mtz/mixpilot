@@ -71,7 +71,7 @@ AudioProcessorValueTreeState::ParameterLayout MasterProcessor::createLayout()
     l.add (std::make_unique<AudioParameterBool>  (ParameterID { "imageOn", 1 }, "Image on", true));
 
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "warmth", 1 }, "Warmth", NormalisableRange<float> (0, 1), 0.2f, pc));
-    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "push", 1 }, "Push", NormalisableRange<float> (0, 24, 0.01f), 0.0f, dB));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "push", 1 }, "Push", NormalisableRange<float> (0, 36, 0.01f), 0.0f, dB));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "clip", 1 }, "Clip", NormalisableRange<float> (0, 1), 0.4f, pc));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "ceiling", 1 }, "Ceiling", NormalisableRange<float> (-3, 0, 0.01f), -1.0f, dB));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "release", 1 }, "Release", NormalisableRange<float> (10, 500, 1, 0.5f), 100.0f,
@@ -624,7 +624,7 @@ void MasterProcessor::applyCorrection (const mp::MasterCorrection& m)
     setParam ("ceiling",  m.ceilingDb);
     setParam ("release",  m.releaseMs);
     setParam ("clip",     m.clip);
-    setParam ("push",     jlimit (0.0f, 24.0f, m.pushDb + pushResidual));
+    setParam ("push",     jlimit (0.0f, 36.0f, m.pushDb + pushResidual));
 }
 
 void MasterProcessor::publishMixCorrection (const mp::Bands& d)
@@ -1231,7 +1231,7 @@ void MasterProcessor::timerCallback()
                     const float k = err > 0 ? 1.0f + jlimit (0.0f, 0.8f, getLimiterGr() / 6.0f) : 1.0f;
                     const float step = err * k;
                     pushResidual += step;
-                    setParam ("push", jlimit (0.0f, 24.0f, param ("push") + step));
+                    setParam ("push", jlimit (0.0f, 36.0f, param ("push") + step));
                 }
                 outMeter.resetIntegrated();
                 if (++settleIter >= 4 || std::abs (err) < 0.25f) { phase = Phase::Done; phaseLength = 0; }
