@@ -81,8 +81,9 @@ public:
     double getReferencePosition() const;
     bool   referenceIsTarget() const;
 
-    struct TrackInfo { juce::String name; int instrument; float trimDb; int phase; float loudness; bool hasProfile; float duckDb; };
+    struct TrackInfo { juce::String name; int instrument; float trimDb; int phase; float loudness; bool hasProfile; float duckDb; uint64_t id = 0; bool manual = false; };
     std::vector<TrackInfo> getTracks() const;
+    std::vector<TrackInfo> getNewTracks() const;   // tracks added since the last Assistant run (message thread)
 
     juce::StringArray getTips() const;
     mp::MixReview buildReview() const;   // révision complète du mix (pistes + global)
@@ -178,6 +179,11 @@ private:
     float   limGrAvg = 0.0f;
     mp::Bands trackEfficiency { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };   // part de la demande réellement obtenue par les pistes
     bool    verifyLearning = false;
+    std::vector<uint64_t> knownTracks;    // tracks present at the end of the last Assistant run
+    bool    knownInit = false;
+    Phase   lastPhaseSeen = Phase::Idle;
+    int64_t createdMs = mp::nowMs();
+    void    snapshotTracks();
     uint64_t masterId = mp::makeInstanceId();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MasterProcessor)

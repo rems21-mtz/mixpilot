@@ -733,8 +733,24 @@ std::vector<MasterProcessor::TrackInfo> MasterProcessor::getTracks() const
         if (s.owner.load() == 0 || ! mp::isAlive (s.heartbeat.load())) continue;
         char name[32]; s.getName (name);
         v.push_back ({ String::fromUTF8 (name), s.instrument.load(), s.trimDb.load(), s.phase.load(), s.loudness.load(),
-                       s.hasProfile.load() != 0, s.duckDb.load() });
+                       s.hasProfile.load() != 0, s.duckDb.load(), s.owner.load(), s.manual.load() != 0 });
     }
+    return v;
+}
+
+void MasterProcessor::snapshotTracks()
+{
+    knownTracks.clear();
+    for (auto& t : getTracks()) knownTracks.push_back (t.id);
+    knownInit = true;
+}
+
+std::vector<MasterProcessor::TrackInfo> MasterProcessor::getNewTracks() const
+{
+    std::vector<TrackInfo> v;
+    if (! knownInit || ! lastLearn.valid || (phase != Phase::Done && phase != Phase::Idle)) return v;
+    for (auto& t : getTracks())
+        if (std::find (knownTracks.begin(), knownTracks.end(), t.id) == knownTracks.end()) v.push_back (t);
     return v;
 }
 
@@ -1129,6 +1145,11 @@ void MasterProcessor::timerCallback()
             same = same && std::abs (b.mixCorrection[k].load() - lastCorrection.trackDb[(size_t) k]) < 0.001f;
         if (! same) publishMixCorrection (lastCorrection.trackDb);
     }
+
+    // tracks known to the mix: taken when the Assistant finishes, or a few seconds after loading
+    // (tracks get new ids on project reload, so they must not count as new)
+    if ((phase == Phase::Done && lastPhaseSeen != Phase::Done) || (! knownInit && mp::nowMs() - createdMs > 5000)) snapshotTracks();
+    lastPhaseSeen = phase;
 
     const int64_t elapsed = mp::nowMs() - phaseStart;
     switch (phase)

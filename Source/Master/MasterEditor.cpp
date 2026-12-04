@@ -154,6 +154,69 @@ void RefWaveform::paint (Graphics& g)
 }
 
 //==============================================================================
+NewTracksPopup::NewTracksPopup()
+{
+    stylePower (redoBtn); redoBtn.setToggleState (true, juce::dontSendNotification); redoBtn.setClickingTogglesState (false);
+    setRole (redoBtn, 0);
+    addAndMakeVisible (laterBtn); addAndMakeVisible (redoBtn);
+}
+
+Rectangle<int> NewTracksPopup::card() const
+{
+    const int h = 222 + 38 * jmin (6, (int) tracks.size());
+    return getLocalBounds().withSizeKeepingCentre (520, h);
+}
+
+void NewTracksPopup::resized()
+{
+    auto c = card().reduced (30, 24);
+    auto row = c.removeFromBottom (36);
+    redoBtn.setBounds (row.removeFromRight (120));
+    row.removeFromRight (10);
+    laterBtn.setBounds (row.removeFromRight (120));
+}
+
+void NewTracksPopup::paint (Graphics& g)
+{
+    g.fillAll (Colours::black.withAlpha (0.6f));
+    const auto c = card();
+    g.setColour (col::accent.withAlpha (0.25f)); g.drawRoundedRectangle (c.toFloat().expanded (3), 14, 6);
+    g.setColour (col::panel); g.fillRoundedRectangle (c.toFloat(), 12);
+    g.setColour (col::accent); g.drawRoundedRectangle (c.toFloat(), 12, 1.5f);
+
+    auto r = c.reduced (30, 24);
+    auto title = r.removeFromTop (28);
+    g.fillEllipse ((float) title.getX(), title.getCentreY() - 6.0f, 12, 12);
+    g.setColour (col::text); g.setFont (font (20.0f, true));
+    g.drawText (tracks.size() > 1 ? "NEW TRACKS DETECTED" : "NEW TRACK DETECTED", title.withTrimmedLeft (22), Justification::centredLeft);
+    r.removeFromTop (12);
+    g.setColour (col::textDim); g.setFont (font (14.0f));
+    g.drawText ("Added since the last Assistant run:", r.removeFromTop (20), Justification::centredLeft);
+    r.removeFromTop (10);
+    for (size_t i = 0; i < tracks.size() && i < 6; ++i)
+    {
+        const auto& t = tracks[i];
+        auto line = r.removeFromTop (32); r.removeFromTop (6);
+        g.setColour (col::panelHi); g.fillRoundedRectangle (line.toFloat(), 6);
+        line.reduce (12, 0);
+        g.setColour (t.hasProfile ? col::good : col::warn); g.fillEllipse ((float) line.getX(), line.getCentreY() - 4.0f, 8, 8);
+        line.removeFromLeft (20);
+        g.setColour (col::text); g.setFont (font (14.0f, true));
+        g.drawText (t.name.isEmpty() ? "Track" : t.name, line.removeFromLeft (130), Justification::centredLeft, true);
+        g.setColour (col::textDim); g.setFont (font (14.0f));
+        g.drawText (t.hasProfile || t.manual ? instrumentName (t.instrument) : String ("?"), line.removeFromLeft (150), Justification::centredLeft, true);
+        g.setColour (t.hasProfile ? col::good : col::warn);
+        g.drawText (t.hasProfile ? "analysed" : "not analysed", line, Justification::centredRight);
+    }
+    r.removeFromTop (8);
+    g.setColour (col::text); g.setFont (font (14.0f));
+    g.drawText (tracks.size() > 1 ? "The mix balance and loudness were set without these tracks." : "The mix balance and loudness were set without this track.",
+                r.removeFromTop (20), Justification::centredLeft);
+    g.setColour (col::textDim);
+    g.drawText ("Redo the mix now? (30 to 40 s, play the loudest part)", r.removeFromTop (20), Justification::centredLeft);
+}
+
+//==============================================================================
 MasterView::MasterView (MasterProcessor& p) : proc (p)
 {
     applyPalette (uiSettings().getIntValue ("palette", 0));
@@ -442,6 +505,16 @@ MasterView::MasterView (MasterProcessor& p) : proc (p)
     review = std::make_unique<ReviewOverlay>();
     addChildComponent (*review);
 
+    // New tracks since the last Assistant run: window, then a reminder in the status bar
+    auto remember = [this] { for (auto& t : newTracks) dismissedTracks.push_back (t.id); newTracksPopup.setVisible (false); };
+    newTracksPopup.laterBtn.onClick = remember;
+    newTracksPopup.redoBtn.onClick  = [this, remember] { remember(); proc.startAssistant(); };
+    addChildComponent (newTracksPopup);
+    stylePower (redoMixBtn); redoMixBtn.setClickingTogglesState (false); redoMixBtn.setToggleState (true, dontSendNotification); setRole (redoMixBtn, 0);
+    redoMixBtn.setTooltip (u ("Runs the Assistant again so the new tracks are part of the mix."));
+    redoMixBtn.onClick = [this] { proc.startAssistant(); };
+    addChildComponent (redoMixBtn);
+
     vizBox.setSelectedItemIndex (uiSettings().getIntValue ("viz", DynViz::Grains), sendNotification);
     paletteBox.setSelectedItemIndex (uiSettings().getIntValue ("palette", 0), dontSendNotification);
     setSize (1200, 800);
@@ -620,6 +693,15 @@ void MasterView::timerCallback()
                                                       &bandThr[band], &bandForce[band], &bandAtt[band], &bandRel[band] })
         c->setEnabled (multi);
 
+    newTracks = proc.getNewTracks();
+    bool unseen = false;
+    for (auto& t : newTracks)
+        unseen = unseen || std::find (dismissedTracks.begin(), dismissedTracks.end(), t.id) == dismissedTracks.end();
+    if (unseen && ! newTracksPopup.isVisible()) { newTracksPopup.setVisible (true); newTracksPopup.toFront (true); }
+    if (newTracks.empty()) newTracksPopup.setVisible (false);
+    if (newTracksPopup.isVisible()) newTracksPopup.setTracks (newTracks);
+    redoMixBtn.setVisible (! newTracks.empty() && ! newTracksPopup.isVisible());
+
     const auto ph = proc.getPhase();
     const bool busy = ph == MasterProcessor::Phase::WaitTracks || ph == MasterProcessor::Phase::Listening || ph == MasterProcessor::Phase::Verifying || ph == MasterProcessor::Phase::Settling;
     assistantBtn.setButtonText (busy ? "STOP" : "ASSISTANT");
@@ -688,6 +770,18 @@ void MasterView::paint (Graphics& g)
             g.setColour (col::accent.withAlpha (0.18f));
             g.fillRoundedRectangle (r.toFloat().withWidth ((float) r.getWidth() * prog), 6);
         }
+        if (redoMixBtn.isVisible())
+        {
+            g.setColour (col::warn.withAlpha (0.12f)); g.fillRoundedRectangle (r.toFloat(), 6);
+            g.setColour (col::warn); g.drawRoundedRectangle (r.toFloat().reduced (0.5f), 6, 1.0f);
+            String names;
+            for (auto& t : newTracks) names << (names.isEmpty() ? "" : ", ") << (t.name.isEmpty() ? String ("Track") : t.name);
+            g.setFont (font (12.5f, true));
+            g.drawText (String ((int) newTracks.size()) + (newTracks.size() > 1 ? " new tracks" : " new track") + " not in the mix yet (" + names + ")",
+                        r.reduced (12, 0).withTrimmedRight (130), Justification::centredLeft, true);
+        }
+        else
+        {
         const auto& op = mp::outputProfile ((int) proc.apvts.getRawParameterValue ("output")->load());
         g.setColour (ph == MasterProcessor::Phase::NoSignal ? col::warn : (ph == MasterProcessor::Phase::Done ? col::good : col::text));
         g.setFont (font (12.5f, true));
@@ -697,6 +791,7 @@ void MasterView::paint (Graphics& g)
         g.drawText (u ("Target: ") + String (proc.hasLearned() ? proc.getTargetLufs() : defT, 1) + " LUFS  |  " + String (op.ceilingDb, 1) + " dBTP"
                     + (op.monoBassHz > 0 ? u ("  |  mono bass < ") + String ((int) op.monoBassHz) + " Hz" : String()),
                     r.reduced (12, 0), Justification::centredRight);
+        }
     }
 
     // Page title + control panel
@@ -1000,6 +1095,8 @@ void MasterView::resized()
         shareSlider.setBounds (rr.removeFromTop (20));
     }
 
+    redoMixBtn.setBounds (statusArea.getRight() - 124, statusArea.getY() + 3, 118, statusArea.getHeight() - 6);
+    newTracksPopup.setBounds (getLocalBounds());
     help->setBounds (getLocalBounds());
     review->setBounds (getLocalBounds());
 }

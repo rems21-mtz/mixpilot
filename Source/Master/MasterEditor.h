@@ -25,6 +25,20 @@ private:
     MasterProcessor& proc;
 };
 
+// "New track detected" window: tracks added since the last Assistant run
+class NewTracksPopup : public juce::Component
+{
+public:
+    NewTracksPopup();
+    void setTracks (const std::vector<MasterProcessor::TrackInfo>& t) { tracks = t; repaint(); }
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    juce::TextButton laterBtn { "LATER" }, redoBtn { "REDO MIX" };
+private:
+    juce::Rectangle<int> card() const;
+    std::vector<MasterProcessor::TrackInfo> tracks;
+};
+
 class MasterView : public juce::Component,
                      public juce::FileDragAndDropTarget,
                      private juce::Timer
@@ -88,7 +102,10 @@ private:
     mp::ui::TipsBar tipsBar;
     std::unique_ptr<mp::ui::HelpOverlay> help;
     std::unique_ptr<mp::ui::ReviewOverlay> review;
-    juce::TextButton reviewBtn;
+    juce::TextButton reviewBtn, redoMixBtn { "REDO MIX" };
+    NewTracksPopup newTracksPopup;
+    std::vector<uint64_t> dismissedTracks;
+    std::vector<MasterProcessor::TrackInfo> newTracks;
     int reviewTick = 0, page = PEq, band = 0;
     std::unique_ptr<juce::FileChooser> chooser;
 
