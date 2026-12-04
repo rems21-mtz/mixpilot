@@ -418,7 +418,7 @@ void MasterProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
         const int satType = (int) param ("satType");
         const float sb[] = { param ("satLow"), param ("satMid"), param ("satHigh") };
         const bool satBands = std::abs (sb[0] - 1) > 0.001f || std::abs (sb[1] - 1) > 0.001f || std::abs (sb[2] - 1) > 0.001f;
-        constexpr float satRef = 1.5f;
+        static constexpr float satRef = 1.5f;   // static : MSVC refuse la capture implicite d'un constexpr local
         auto sat = [satType] (float x, float drive) -> float
         {
             const float a = drive * x / satRef;
