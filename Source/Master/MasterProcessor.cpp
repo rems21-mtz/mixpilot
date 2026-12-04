@@ -20,9 +20,9 @@ namespace
 
     const char* bandWord (int b)
     {
-        static const char* w[] = { "l'extrême grave (30 Hz)", "les graves (60 Hz)", "le haut des graves (125 Hz)", "les bas-médiums (250 Hz)",
-                                   "les médiums chauds (500 Hz)", "les médiums (1 kHz)", "le haut-médium (2 kHz)", "la présence (4 kHz)",
-                                   "la brillance (8 kHz)", "l'air (16 kHz)" };
+        static const char* w[] = { "sub (30 Hz)", "bass (60 Hz)", "upper bass (125 Hz)", "low mids (250 Hz)",
+                                   "warm mids (500 Hz)", "mids (1 kHz)", "upper mids (2 kHz)", "presence (4 kHz)",
+                                   "brilliance (8 kHz)", "air (16 kHz)" };
         return w[jlimit (0, mp::kBands - 1, b)];
     }
 
@@ -48,38 +48,73 @@ AudioProcessorValueTreeState::ParameterLayout MasterProcessor::createLayout()
     for (int i = 0; i < mp::NumOutputs; ++i) outputs.add (u (mp::outputProfile (i).name));
 
     l.add (std::make_unique<AudioParameterChoice> (ParameterID { "genre", 1 },  "Style",  genres,  mp::Pop));
-    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "output", 1 }, "Sortie", outputs, mp::Streaming));
-    l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "amount", 1 }, u ("Intensité"), NormalisableRange<float> (0, 1), 0.8f, pc));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "output", 1 }, "Output", outputs, mp::Streaming));
+    l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "amount", 1 }, "Amount", NormalisableRange<float> (0, 1), 0.8f, pc));
 
     for (int b = 0; b < mp::kBands; ++b)
         l.add (std::make_unique<AudioParameterFloat> (ParameterID { "eq" + String (b), 1 }, "EQ " + String (mp::kBandFreqs[(size_t) b], 0) + " Hz",
                                                       NormalisableRange<float> (-6, 6, 0.01f), 0.0f, dB));
-    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "highTame", 1 }, u ("Aigus extrêmes"), NormalisableRange<float> (-6, 0, 0.01f), 0.0f, dB));
-    l.add (std::make_unique<AudioParameterBool>  (ParameterID { "eqOn", 1 }, "EQ actif", true));
+    // Décalage de fréquence des bandes (points déplacés à la souris sur le spectre)
+    auto oct = AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return (v > 0 ? "+" : "") + String (v, 2) + " oct"; });
+    for (int b = 0; b < mp::kBands; ++b)
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "eqShift" + String (b), 2 }, "EQ freq " + String (mp::kBandFreqs[(size_t) b], 0) + " Hz",
+                                                      NormalisableRange<float> (-mp::kMaxBandShiftOct, mp::kMaxBandShiftOct, 0.001f), 0.0f, oct));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "highTame", 1 }, "Air (extreme highs)", NormalisableRange<float> (-6, 6, 0.01f), 0.0f, dB));
+    l.add (std::make_unique<AudioParameterBool>  (ParameterID { "eqOn", 1 }, "EQ on", true));
 
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "glue", 1 }, "Glue", NormalisableRange<float> (0, 1), 0.4f, pc));
-    l.add (std::make_unique<AudioParameterBool>  (ParameterID { "dynOn", 1 }, "Dynamique active", true));
+    l.add (std::make_unique<AudioParameterBool>  (ParameterID { "dynOn", 1 }, "Dynamics on", true));
 
-    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "width", 1 }, "Largeur", NormalisableRange<float> (0, 2), 1.0f, pc));
-    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "monoBass", 1 }, "Basses mono", NormalisableRange<float> (0, 300, 1), 0.0f,
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "width", 1 }, "Width", NormalisableRange<float> (0, 2), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "monoBass", 1 }, "Mono bass", NormalisableRange<float> (0, 300, 1), 0.0f,
                AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return v < 1 ? String ("Off") : String (roundToInt (v)) + " Hz"; })));
-    l.add (std::make_unique<AudioParameterBool>  (ParameterID { "imageOn", 1 }, "Image active", true));
+    l.add (std::make_unique<AudioParameterBool>  (ParameterID { "imageOn", 1 }, "Image on", true));
 
-    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "warmth", 1 }, "Chaleur", NormalisableRange<float> (0, 1), 0.2f, pc));
-    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "push", 1 }, "Push", NormalisableRange<float> (0, 24, 0.01f), 0.0f, dB));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "warmth", 1 }, "Warmth", NormalisableRange<float> (0, 1), 0.2f, pc));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "push", 1 }, "Push", NormalisableRange<float> (0, 36, 0.01f), 0.0f, dB));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "clip", 1 }, "Clip", NormalisableRange<float> (0, 1), 0.4f, pc));
-    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "ceiling", 1 }, "Plafond", NormalisableRange<float> (-3, 0, 0.01f), -1.0f, dB));
-    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "release", 1 }, u ("Relâchement"), NormalisableRange<float> (10, 500, 1, 0.5f), 100.0f,
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "ceiling", 1 }, "Ceiling", NormalisableRange<float> (-3, 0, 0.01f), -1.0f, dB));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "release", 1 }, "Release", NormalisableRange<float> (10, 500, 1, 0.5f), 100.0f,
                AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v)) + " ms"; })));
-    l.add (std::make_unique<AudioParameterBool>  (ParameterID { "maxOn", 1 }, "Maximizer actif", true));
+    l.add (std::make_unique<AudioParameterBool>  (ParameterID { "maxOn", 1 }, "Maximizer on", true));
     l.add (std::make_unique<AudioParameterBool>  (ParameterID { "bypass", 1 }, "Bypass", false));
 
     // Nouveautés : référence et répartition
-    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "target", 1 }, "Cible", StringArray { "Style", u ("Référence") }, 0));
-    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "refLevel", 1 }, u ("Viser le volume de la référence"), false));
-    l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "masterShare", 1 }, u ("Répartition (part du Master)"), NormalisableRange<float> (0, 1), 0.5f,
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "target", 1 }, "Target", StringArray { "Style", "Reference" }, 0));
+    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "refLevel", 1 }, "Match reference loudness", false));
+    l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "masterShare", 1 }, "Split (Master share)", NormalisableRange<float> (0, 1), 0.5f,
                AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int)
-               { return "Pistes " + String (roundToInt ((1 - v) * 100)) + " % / Master " + String (roundToInt (v * 100)) + " %"; })));
+               { return "Tracks " + String (roundToInt ((1 - v) * 100)) + " % / Master " + String (roundToInt (v * 100)) + " %"; })));
+
+    // Fine controls (2.0): defaults keep the 1.2.2 sound
+    auto hz = AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return v >= 1000 ? String (v / 1000, 1) + " kHz" : String (roundToInt (v)) + " Hz"; });
+    auto ms = AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v)) + " ms"; });
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "glueMode", 1 }, "Dynamics mode", StringArray { "Smooth", "Multiband" }, 0));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "xover1", 1 }, "Low split",  NormalisableRange<float> (40, 400, 1, 0.5f), 120, hz));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "xover2", 1 }, "Mid split",  NormalisableRange<float> (400, 4000, 1, 0.5f), 1000, hz));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "xover3", 1 }, "High split", NormalisableRange<float> (2000, 14000, 1, 0.5f), 6000, hz));
+    const float att[] = { 30, 15, 12, 8 }, rel[] = { 200, 150, 120, 100 };
+    for (int b = 0; b < 4; ++b)
+    {
+        const String n = " " + String (b + 1);
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "thr" + String (b), 1 },   "Band threshold" + n, NormalisableRange<float> (-12, 12, 0.1f), 0, dB));
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "force" + String (b), 1 }, "Band strength" + n,  NormalisableRange<float> (0, 3, 0.01f), 1, pc));
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "att" + String (b), 1 },   "Band attack" + n,    NormalisableRange<float> (1, 200, 0.1f, 0.4f), att[b], ms));
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "rel" + String (b), 1 },   "Band release" + n,   NormalisableRange<float> (20, 1000, 1, 0.4f), rel[b], ms));
+    }
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "dynMix", 1 }, "Parallel mix", NormalisableRange<float> (0, 1), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "widthLow", 1 },  "Width lows",  NormalisableRange<float> (0, 2), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "widthMid", 1 },  "Width mids",  NormalisableRange<float> (0, 2), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "widthHigh", 1 }, "Width highs", NormalisableRange<float> (0, 2), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "satType", 1 }, "Saturation type", StringArray { "Soft", "Tape", "Tube" }, 0));
+    l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "satLow", 1 },  "Saturation lows",  NormalisableRange<float> (0, 2), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "satMid", 1 },  "Saturation mids",  NormalisableRange<float> (0, 2), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "satHigh", 1 }, "Saturation highs", NormalisableRange<float> (0, 2), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "osQuality", 1 }, "Quality", StringArray { "Eco (x2)", "Normal (x4)", "High (x8)" }, 1));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "limMode", 1 }, "Limiter mode", StringArray { "Transparent", "Punch", "Warm" }, 0));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "dither", 1 },  "Dither", StringArray { "Off", "24 bit", "16 bit" }, 0));
+    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "noiseShape", 1 }, "Noise shaping", true));
+    mp::ProEQ::addParameters (l, 3);
     return l;
 }
 
@@ -92,7 +127,18 @@ MasterProcessor::MasterProcessor()
     lp1.setType (dsp::LinkwitzRileyFilterType::lowpass);  hp1.setType (dsp::LinkwitzRileyFilterType::highpass);
     lp2.setType (dsp::LinkwitzRileyFilterType::lowpass);  hp2.setType (dsp::LinkwitzRileyFilterType::highpass);
     ap2.setType (dsp::LinkwitzRileyFilterType::allpass);
+    using T = dsp::LinkwitzRileyFilterType;
+    for (auto* f : { &xlp1, &xlp2, &xlp3, &sLp1, &sLp2, &oLp1, &oLp2 }) f->setType (T::lowpass);
+    for (auto* f : { &xhp1, &xhp2, &xhp3, &sHp1, &sHp2, &oHp1, &oHp2 }) f->setType (T::highpass);
+    for (auto* f : { &xap2a, &xap3a, &xap3b, &sAp2, &oAp2 }) f->setType (T::allpass);
+    for (auto& c : comps) c.setRms (true);
     for (auto* c : { &compLow, &compMid, &compHigh }) c->setRms (true);
+    proEq.attach (apvts);
+    for (int b = 0; b < mp::kBands; ++b)
+    {
+        eqGainParams[b]  = apvts.getRawParameterValue ("eq" + String (b));
+        eqShiftParams[b] = apvts.getRawParameterValue ("eqShift" + String (b));
+    }
 
     mp::bus().masterOwner.store (masterId);
     startTimerHz (30);
@@ -125,16 +171,35 @@ void MasterProcessor::prepareToPlay (double sr, int block)
     const int nCh = jlimit (1, 2, getTotalNumOutputChannels());
 
     eq.prepare (sr);
+    proEq.prepare (sr);
     dsp::ProcessSpec spec { sr, (uint32) maxBlock, (uint32) nCh };
     for (auto* f : { &lp1, &hp1 }) { f->prepare (spec); f->setCutoffFrequency (120.0f); }
     for (auto* f : { &lp2, &hp2, &ap2 }) { f->prepare (spec); f->setCutoffFrequency (2500.0f); }
     for (auto* c : { &compLow, &compMid, &compHigh }) c->prepare (sr);
     bandLow.setSize (nCh, maxBlock); bandMid.setSize (nCh, maxBlock); bandHigh.setSize (nCh, maxBlock);
     sideHp.reset(); sideHpFreq = -1;
+    // Multiband: 4 bands, LR4 with allpass compensation, fixed 3 ms lookahead (Smooth mode gets the same pure delay)
+    for (auto* f : { &xlp1, &xhp1, &xlp2, &xhp2, &xlp3, &xhp3, &xap2a, &xap3a, &xap3b }) f->prepare (spec);
+    xf[0] = xf[1] = xf[2] = -1;
+    const int lookahead = (int) std::round (0.003 * sr);
+    for (int b = 0; b < 4; ++b) { comps[b].prepare (sr); comps[b].setLookahead (lookahead); bands[b].setSize (nCh, maxBlock); }
+    glueDelay.prepare (sr); glueDelay.setLookahead (lookahead);
+    dsp::ProcessSpec mono { sr, (uint32) maxBlock, 1 };
+    for (auto* f : { &sLp1, &sHp1 }) { f->prepare (mono); f->setCutoffFrequency (250.0f); }
+    for (auto* f : { &sLp2, &sHp2, &sAp2 }) { f->prepare (mono); f->setCutoffFrequency (4000.0f); }
 
-    oversampler = std::make_unique<dsp::Oversampling<float>> ((size_t) nCh, 2, dsp::Oversampling<float>::filterHalfBandFIREquiripple, true, true);
+    osOrder = (int) param ("osQuality") + 1;
+    oversampler = std::make_unique<dsp::Oversampling<float>> ((size_t) nCh, (size_t) osOrder, dsp::Oversampling<float>::filterHalfBandFIREquiripple, true, true);
+    dsp::ProcessSpec ospec { sr * (1 << osOrder), (uint32) (maxBlock << osOrder), (uint32) nCh };
+    for (auto* f : { &oLp1, &oHp1 }) { f->prepare (ospec); f->setCutoffFrequency (200.0f); }
+    for (auto* f : { &oLp2, &oHp2, &oAp2 }) { f->prepare (ospec); f->setCutoffFrequency (3000.0f); }
+    dcX[0] = dcX[1] = dcY[0] = dcY[1] = 0;
+    dither.reset();
     oversampler->initProcessing ((size_t) maxBlock);
-    limiter.prepare (sr, nCh, 1.5f);
+    limiter.prepare (sr, nCh, 3.0f);
+    glueLowDb = glueHighDb = 0; glueMid = glueMidPrev = 0; glueTiltL = glueTiltH = 0; glueAccL = glueAccM = glueAccH = 0; glueCount = 0;
+    for (auto& st : glueLowS) st.reset();
+    for (auto& st : glueHighS) st.reset();
     safetyLimiter.prepare (sr, nCh, 0.7f);
     safetyLimiter.setRelease (40.0f);
     tpDetector.reset(); tpDetector2.reset(); tpMeter.reset();
@@ -146,7 +211,7 @@ void MasterProcessor::prepareToPlay (double sr, int block)
     refMix.reset (sr, 0.03);            refMix.setCurrentAndTargetValue (refListen.load() ? 1.0f : 0.0f);
     refGain.reset (sr, 0.2);            refGain.setCurrentAndTargetValue (1.0f);
 
-    latency = (int) std::round (oversampler->getLatencyInSamples()) + 2 * mp::TruePeakDetector::kDelay + limiter.getLatency() + safetyLimiter.getLatency();
+    latency = lookahead + (int) std::round (oversampler->getLatencyInSamples()) + 2 * mp::TruePeakDetector::kDelay + limiter.getLatency() + safetyLimiter.getLatency();
     setLatencySamples (latency);
     dryDelayBuf.setSize (nCh, jmax (1, latency)); dryDelayBuf.clear(); dryDelayPos = 0;
 
@@ -225,46 +290,152 @@ void MasterProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
 
         // 1) EQ ------------------------------------------------------------------
         const bool eqOn = param ("eqOn") > 0.5f;
-        mp::Bands g {};
-        for (int b = 0; b < mp::kBands; ++b) g[(size_t) b] = apvts.getRawParameterValue ("eq" + String (b))->load();
-        mp::configureOctaveEQ (eq, 0, g, eqOn);
-        eq.setBand (10, mp::BiquadCoeffs::HighShelf, 12000.0f, 0.7f, param ("highTame"), eqOn);
-        eq.process (buffer);
-
-        // 2) Glue multibande -----------------------------------------------------
-        const float glue = param ("glue");
-        if (param ("dynOn") > 0.5f && glue > 0.001f)
+        mp::Bands g {}, shift {};
+        for (int b = 0; b < mp::kBands; ++b)
         {
+            g[(size_t) b]     = eqGainParams[b]->load();
+            shift[(size_t) b] = eqShiftParams[b]->load();
+        }
+        mp::configureOctaveEQ (eq, 0, g, eqOn, shift);
+        eq.setBand (10, mp::BiquadCoeffs::HighShelf, 10000.0f, 0.7f, param ("highTame"), eqOn);
+        eq.process (buffer);
+        proEq.process (buffer);
+
+        // 2) Glue -----------------------------------------------------------------
+        const float glue = param ("glue");
+        const bool multiband = param ("glueMode") > 0.5f;
+        if (multiband)
+        {
+            // 4 bands, always traversed so latency stays constant
+            const bool dynActive = param ("dynOn") > 0.5f && glue > 0.001f;
+            for (int k = 0; k < 3; ++k)
+            {
+                const float f = param (k == 0 ? "xover1" : (k == 1 ? "xover2" : "xover3"));
+                if (f == xf[k]) continue;
+                xf[k] = f;
+                if (k == 0) { xlp1.setCutoffFrequency (f); xhp1.setCutoffFrequency (f); }
+                if (k == 1) { xlp2.setCutoffFrequency (f); xhp2.setCutoffFrequency (f); xap2a.setCutoffFrequency (f); }
+                if (k == 2) { xlp3.setCutoffFrequency (f); xhp3.setCutoffFrequency (f); xap3a.setCutoffFrequency (f); xap3b.setCutoffFrequency (f); }
+            }
             const float ref = glueRefLufs.load();
-            compLow.setParams  (ref + 1.0f - 7.0f * glue, 1.0f + 2.0f * glue, 30, 200, 8);
-            compMid.setParams  (ref - 2.0f - 7.0f * glue, 1.0f + 1.6f * glue, 15, 150, 8);
-            compHigh.setParams (ref - 7.0f - 7.0f * glue, 1.0f + 1.3f * glue,  8, 100, 8);
-            bandLow.setSize (nCh, n, false, false, true); bandMid.setSize (nCh, n, false, false, true); bandHigh.setSize (nCh, n, false, false, true);
+            const float baseThr[] = { ref + 1.0f - 7.0f * glue, ref - 2.0f - 7.0f * glue, ref - 4.0f - 7.0f * glue, ref - 7.0f - 7.0f * glue };
+            const float baseRat[] = { 2.0f, 1.6f, 1.45f, 1.3f };
+            for (int b = 0; b < 4; ++b)
+            {
+                const String sb (b);
+                comps[b].setParams (baseThr[b] + apvts.getRawParameterValue ("thr" + sb)->load(),
+                                    1.0f + baseRat[b] * glue * apvts.getRawParameterValue ("force" + sb)->load(),
+                                    apvts.getRawParameterValue ("att" + sb)->load(), apvts.getRawParameterValue ("rel" + sb)->load(), 8);
+                bands[b].setSize (nCh, n, false, false, true);
+            }
             for (int c = 0; c < nCh; ++c)
             {
-                auto* lo = bandLow.getWritePointer (c); auto* mi = bandMid.getWritePointer (c); auto* hi = bandHigh.getWritePointer (c);
+                float* o[4]; for (int b = 0; b < 4; ++b) o[b] = bands[b].getWritePointer (c);
                 for (int i = 0; i < n; ++i)
                 {
                     const float x = ch[c][i];
-                    lo[i] = ap2.processSample (c, lp1.processSample (c, x));
-                    const float rest = hp1.processSample (c, x);
-                    mi[i] = lp2.processSample (c, rest);
-                    hi[i] = hp2.processSample (c, rest);
+                    const float r1 = xhp1.processSample (c, x);
+                    const float r2 = xhp2.processSample (c, r1);
+                    o[0][i] = xap3a.processSample (c, xap2a.processSample (c, xlp1.processSample (c, x)));
+                    o[1][i] = xap3b.processSample (c, xlp2.processSample (c, r1));
+                    o[2][i] = xlp3.processSample (c, r2);
+                    o[3][i] = xhp3.processSample (c, r2);
                 }
             }
-            compLow.process (bandLow); compMid.process (bandMid); compHigh.process (bandHigh);
-            for (int c = 0; c < nCh; ++c)
+            const float mix = dynActive ? param ("dynMix") : 0.0f;
+            float maxGr = 0;
+            for (int b = 0; b < 4; ++b)
             {
-                auto* lo = bandLow.getReadPointer (c); auto* mi = bandMid.getReadPointer (c); auto* hi = bandHigh.getReadPointer (c);
-                for (int i = 0; i < n; ++i) ch[c][i] = lo[i] + mi[i] + hi[i];
+                comps[b].process (bands[b], mix);
+                const float gr = dynActive ? comps[b].gainReductionDb.load() : 0.0f;
+                bandGrDb[b].store (gr); maxGr = jmax (maxGr, gr);
             }
-            glueGrDb.store (jmax (compLow.gainReductionDb.load(), compMid.gainReductionDb.load(), compHigh.gainReductionDb.load()));
+            for (int c = 0; c < nCh; ++c)
+                for (int i = 0; i < n; ++i)
+                    ch[c][i] = bands[0].getSample (c, i) + bands[1].getSample (c, i) + bands[2].getSample (c, i) + bands[3].getSample (c, i);
+            glueGrDb.store (maxGr);
         }
-        else glueGrDb.store (0.0f);
+        else if (param ("dynOn") > 0.5f && glue > 0.001f)
+        {
+            const float ref = glueRefLufs.load();
+            compLow.setParams  (ref + 1.0f - 7.0f * glue, 1.0f + 2.0f * glue, 30, 200, 8);
+            // attaques lentes sur les médiums et les aigus : les transitoires et l'air passent
+            compMid.setParams  (ref - 2.0f - 7.0f * glue, 1.0f + 1.6f * glue, 25, 150, 8);
+            compHigh.setParams (ref - 4.0f - 5.0f * glue, 1.0f + 1.0f * glue, 20, 120, 8);
+            constexpr int kSub = 32;
+            const float tiltK = std::exp (-(float) kSub / (float) (3.0 * currentSR));   // moyenne ~3 s
+            float maxGr = 0.0f;
+            for (int i = 0; i < n; ++i)
+            {
+                float pl = 0, pm = 0, ph = 0;
+                for (int c = 0; c < nCh; ++c)
+                {
+                    const float x = ch[c][i];
+                    const float lo = lp1.processSample (c, x);
+                    const float rest = hp1.processSample (c, x);
+                    pl = jmax (pl, std::abs (lo));
+                    pm = jmax (pm, std::abs (lp2.processSample (c, rest)));
+                    ph = jmax (ph, std::abs (hp2.processSample (c, rest)));
+                }
+                const float gl = compLow.detectDb (pl), gm = compMid.detectDb (pm), gh = compHigh.detectDb (ph);
+                glueAccL += gl; glueAccM += gm; glueAccH += gh;
+                maxGr = jmax (maxGr, gl, gm, gh);
 
-        // 3) Image stéréo --------------------------------------------------------
+                // gain large bande interpolé sur le sous-bloc (en dB de réduction)
+                const float t = (float) (glueCount + 1) / (float) kSub;
+                const float g = mp::dbToGain (-(glueMidPrev + t * (glueMid - glueMidPrev)));
+                for (int c = 0; c < nCh; ++c)
+                {
+                    float y = ch[c][i] * g;
+                    if (glueLowDb != 0.0f)  y = glueLowS[c].process (glueLowC, y);
+                    if (glueHighDb != 0.0f) y = glueHighS[c].process (glueHighC, y);
+                    ch[c][i] = y;
+                }
+
+                if (++glueCount == kSub)
+                {
+                    const float ml = glueAccL / kSub, mm = glueAccM / kSub, mh = glueAccH / kSub;
+                    glueAccL = glueAccM = glueAccH = 0; glueCount = 0;
+                    // réduction relative de chaque bande par rapport aux médiums, moins sa moyenne lente :
+                    // seule la part dynamique est appliquée, l'équilibre tonal réglé par l'EQ ne bouge pas
+                    glueTiltL = (ml - mm) + tiltK * (glueTiltL - (ml - mm));
+                    glueTiltH = (mh - mm) + tiltK * (glueTiltH - (mh - mm));
+                    const float lowDb  = jlimit (-6.0f, 6.0f, -((ml - mm) - glueTiltL));
+                    const float highDb = jlimit (-6.0f, 6.0f, -((mh - mm) - glueTiltH));
+                    glueMidPrev = glueMid; glueMid = mm;
+                    // étagères recalculées seulement si elles bougent (sinon filtre exactement neutre)
+                    auto upd = [this] (float db, float& cur, mp::BiquadCoeffs& cf, mp::BiquadState* st, mp::BiquadCoeffs::Type ty, double f)
+                    {
+                        const float q = std::abs (db) < 0.02f ? 0.0f : db;
+                        if (q == cur) return;
+                        if (q == 0.0f) { st[0].reset(); st[1].reset(); }
+                        cur = q;
+                        if (q != 0.0f) cf = mp::BiquadCoeffs::make (ty, currentSR, f, 0.7071, q);
+                    };
+                    upd (lowDb,  glueLowDb,  glueLowC,  glueLowS,  mp::BiquadCoeffs::LowShelf,  120.0);
+                    upd (highDb, glueHighDb, glueHighC, glueHighS, mp::BiquadCoeffs::HighShelf, 2500.0);
+                }
+            }
+            glueGrDb.store (maxGr);
+        }
+        else
+        {
+            glueGrDb.store (0.0f);
+            glueLowDb = glueHighDb = 0; glueMid = glueMidPrev = 0; glueTiltL = glueTiltH = 0;
+            for (auto& st : glueLowS) st.reset();
+            for (auto& st : glueHighS) st.reset();
+        }
+        if (! multiband)
+        {
+            glueDelay.process (buffer, 0.0f);   // pure delay = Multiband lookahead
+            for (auto& b : bandGrDb) b.store (glueGrDb.load());
+        }
+
+        // 3) Image stéréo (global width x per-band width) -------------------------
         const float width = param ("width"), mono = param ("monoBass");
-        if (nCh == 2 && param ("imageOn") > 0.5f && (std::abs (width - 1.0f) > 0.001f || mono >= 1.0f))
+        const float wL = param ("widthLow"), wM = param ("widthMid"), wH = param ("widthHigh");
+        const bool perBand = std::abs (wL - 1) > 0.001f || std::abs (wM - 1) > 0.001f || std::abs (wH - 1) > 0.001f;
+        if (nCh == 2 && param ("imageOn") > 0.5f && (std::abs (width - 1.0f) > 0.001f || mono >= 1.0f || perBand))
         {
             if (mono >= 1.0f && std::abs (mono - sideHpFreq) > 0.5f)
             { sideHpCoeffs = mp::BiquadCoeffs::make (mp::BiquadCoeffs::HighPass, currentSR, mono, 0.7071, 0); sideHpFreq = mono; }
@@ -272,6 +443,11 @@ void MasterProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
             {
                 const float m = 0.5f * (ch[0][i] + ch[1][i]);
                 float s = 0.5f * (ch[0][i] - ch[1][i]);
+                if (perBand)
+                {
+                    const float rest = sHp1.processSample (0, s);
+                    s = wL * sAp2.processSample (0, sLp1.processSample (0, s)) + wM * sLp2.processSample (0, rest) + wH * sHp2.processSample (0, rest);
+                }
                 if (mono >= 1.0f) s = sideHp.process (sideHpCoeffs, s);
                 s *= width;
                 ch[0][i] = m + s; ch[1][i] = m - s;
@@ -280,22 +456,33 @@ void MasterProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
 
         // 4) Chaleur + Push suréchantillonnés x4 ----------------------------------
         const bool maxOn = param ("maxOn") > 0.5f;
+        const int limMode = (int) param ("limMode");   // 0 Transparent, 1 Punch, 2 Warm
         pushGain.setTargetValue (maxOn ? mp::dbToGain (param ("push")) : 1.0f);
         const int outIdx = (int) param ("output");
         limiter.setCeiling (param ("ceiling") - limiterMargin (outIdx));
-        limiter.setRelease (param ("release"));
-        const float warmth = param ("warmth");
-        const float drive  = 1.0f + 3.0f * warmth;
-        constexpr float satRef = 1.5f;
+        limiter.setRelease (param ("release") * (limMode == 1 ? 0.6f : (limMode == 2 ? 1.3f : 1.0f)));
+        const float warmth = jmin (1.0f, param ("warmth") + (limMode == 2 && maxOn ? 0.15f : 0.0f));
+        const int satType = (int) param ("satType");
+        const float sb[] = { param ("satLow"), param ("satMid"), param ("satHigh") };
+        const bool satBands = std::abs (sb[0] - 1) > 0.001f || std::abs (sb[1] - 1) > 0.001f || std::abs (sb[2] - 1) > 0.001f;
+        static constexpr float satRef = 1.5f;   // static: MSVC refuses implicit capture of a local constexpr
+        auto sat = [satType] (float x, float drive) -> float
+        {
+            const float a = drive * x / satRef;
+            if (satType == 1) return satRef * (a / (1.0f + std::abs (a))) / drive * 1.25f;   // tape
+            if (satType == 2) return satRef * (std::tanh (a + 0.15f) - 0.14889f) / drive;  // tube: even harmonics, tanh(0.15) removed
+            return satRef * std::tanh (a) / drive;                                         // soft
+        };
         // écrêteur doux : seuil au plafond (clip = 100 %) jusqu'à +4 dB au-dessus (clip = 0 %)
         const float clipAmt = maxOn ? param ("clip") : 0.0f;
         const float clipT   = mp::dbToGain (param ("ceiling") - limiterMargin (outIdx) + 4.0f * (1.0f - clipAmt));
-        const float clipK   = clipT * 0.75f;   // début de l'arrondi (-2,5 dB sous le seuil)
+        const float clipK   = clipT * (limMode == 1 ? 0.85f : 0.75f);   // Punch: shorter knee   // début de l'arrondi (-2,5 dB sous le seuil)
 
         dsp::AudioBlock<float> block (buffer.getArrayOfWritePointers(), (size_t) nCh, (size_t) n);
         auto up = oversampler->processSamplesUp (block);
         const int un = (int) up.getNumSamples();
         float* upCh[2] = { up.getChannelPointer (0), nCh > 1 ? up.getChannelPointer (1) : nullptr };
+        const float dcR = 1.0f - 6.2832f * 5.0f / (float) (currentSR * (1 << osOrder));   // removes DC from the tube curve
 
         for (int i = 0; i < un; ++i)
         {
@@ -303,7 +490,18 @@ void MasterProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
             for (int c = 0; c < nCh; ++c)
             {
                 float x = upCh[c][i];
-                if (warmth > 0.001f) x = satRef * std::tanh (drive * x / satRef) / drive;
+                if (warmth > 0.001f)
+                {
+                    if (satBands)
+                    {
+                        const float rest = oHp1.processSample (c, x);
+                        x = sat (oAp2.processSample (c, oLp1.processSample (c, x)), 1.0f + 3.0f * warmth * sb[0])
+                          + sat (oLp2.processSample (c, rest), 1.0f + 3.0f * warmth * sb[1])
+                          + sat (oHp2.processSample (c, rest), 1.0f + 3.0f * warmth * sb[2]);
+                    }
+                    else x = sat (x, 1.0f + 3.0f * warmth);
+                    if (satType == 2) { const float y = x - dcX[c] + dcR * dcY[c]; dcX[c] = x; dcY[c] = y; x = y; }
+                }
                 x *= pg;
                 if (clipAmt > 0.01f)
                 {
@@ -329,7 +527,13 @@ void MasterProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
         tpDetector2.process (buffer.getArrayOfWritePointers(), nCh, n, levelBuf.data());
         safetyLimiter.setCeiling (maxOn ? param ("ceiling") - safetyMargin (outIdx) : 24.0f);
         safetyLimiter.process (buffer.getArrayOfWritePointers(), n, levelBuf.data());
+
+        // 6) Dither (only for an export at that bit depth, with the host's dither off)
+        static const int ditherBits[] = { 0, 24, 16 };
+        dither.process (buffer.getArrayOfWritePointers(), nCh, n, ditherBits[jlimit (0, 2, (int) param ("dither"))], param ("noiseShape") > 0.5f);
     }
+
+    if (! bypass && ! cmp) proEq.listen (buffer);
 
     // Mesures de la sortie traitée
     {
@@ -420,7 +624,7 @@ void MasterProcessor::applyCorrection (const mp::MasterCorrection& m)
     setParam ("ceiling",  m.ceilingDb);
     setParam ("release",  m.releaseMs);
     setParam ("clip",     m.clip);
-    setParam ("push",     jlimit (0.0f, 24.0f, m.pushDb + pushResidual));
+    setParam ("push",     jlimit (0.0f, 36.0f, m.pushDb + pushResidual));
 }
 
 void MasterProcessor::publishMixCorrection (const mp::Bands& d)
@@ -450,8 +654,9 @@ void MasterProcessor::resolveFromLearned()
     for (int k = 0; k < mp::kBands; ++k)
     {
         const float achieved = lastCorrection.trackDb[(size_t) k] * trackEfficiency[(size_t) k];
-        lastCorrection.eqDb[(size_t) k] = jlimit (-4.0f, 4.0f, lastCorrection.mixDiff[(size_t) k] - achieved);
+        lastCorrection.eqDb[(size_t) k] = jlimit (-6.0f, 6.0f, lastCorrection.mixDiff[(size_t) k] - achieved);
     }
+    lastCorrection.eqDb = mp::fitOctaveEQ (lastCorrection.eqDb);
     applyCorrection (lastCorrection);
     publishMixCorrection (lastCorrection.trackDb);
 }
@@ -499,13 +704,13 @@ String MasterProcessor::getStatusText() const
 {
     switch (phase)
     {
-        case Phase::Idle:       return u ("Lance l'Assistant pendant le passage le plus fort du morceau");
-        case Phase::WaitTracks: return u ("1/3 · Les pistes s'analysent et se corrigent…");
-        case Phase::Listening:  return u ("2/3 · Écoute du mix complet…");
-        case Phase::Verifying:  return u ("2/3 · Vérification après correction des pistes…");
-        case Phase::Settling:   return u ("3/3 · Calage du volume final…");
-        case Phase::Done:       return u ("Terminé. Ajuste à ton goût, tout reste modifiable.");
-        case Phase::NoSignal:   return u ("Aucun son détecté : lance la lecture puis recommence");
+        case Phase::Idle:       return u ("Run the Assistant during the loudest part of the song");
+        case Phase::WaitTracks: return u ("1/3 · Tracks are analysing and correcting themselves…");
+        case Phase::Listening:  return u ("2/3 · Listening to the full mix…");
+        case Phase::Verifying:  return u ("2/3 · Checking after track corrections…");
+        case Phase::Settling:   return u ("3/3 · Setting the final loudness…");
+        case Phase::Done:       return u ("Done. Adjust to taste, everything stays editable.");
+        case Phase::NoSignal:   return u ("No sound detected: start playback and try again");
     }
     return {};
 }
@@ -528,8 +733,24 @@ std::vector<MasterProcessor::TrackInfo> MasterProcessor::getTracks() const
         if (s.owner.load() == 0 || ! mp::isAlive (s.heartbeat.load())) continue;
         char name[32]; s.getName (name);
         v.push_back ({ String::fromUTF8 (name), s.instrument.load(), s.trimDb.load(), s.phase.load(), s.loudness.load(),
-                       s.hasProfile.load() != 0, s.duckDb.load() });
+                       s.hasProfile.load() != 0, s.duckDb.load(), s.owner.load(), s.manual.load() != 0 });
     }
+    return v;
+}
+
+void MasterProcessor::snapshotTracks()
+{
+    knownTracks.clear();
+    for (auto& t : getTracks()) knownTracks.push_back (t.id);
+    knownInit = true;
+}
+
+std::vector<MasterProcessor::TrackInfo> MasterProcessor::getNewTracks() const
+{
+    std::vector<TrackInfo> v;
+    if (! knownInit || ! lastLearn.valid || (phase != Phase::Done && phase != Phase::Idle)) return v;
+    for (auto& t : getTracks())
+        if (std::find (knownTracks.begin(), knownTracks.end(), t.id) == knownTracks.end()) v.push_back (t);
     return v;
 }
 
@@ -554,7 +775,7 @@ void MasterProcessor::loadReference (const File& file, bool applyCorrection)
             const SpinLock::ScopedLockType l (pendingLock);
             refPending = std::move (data);
             refPathToLoad = file.getFullPathName();
-            if (refPending == nullptr && ! refCancel.load()) refError = err.isEmpty() ? u ("Erreur de lecture") : err;
+            if (refPending == nullptr && ! refCancel.load()) refError = err.isEmpty() ? u ("Read error") : err;
         }
         refLoading.store (false);
     });
@@ -617,69 +838,69 @@ StringArray MasterProcessor::getTips() const
     const float push = param ("push");
 
     if (tracks.empty())
-        tips.add (u ("Ajoute MixPilot Track à la fin de chaque piste : le Master pourra alors corriger les pistes directement (voir RÉPARTITION)."));
+        tips.add (u ("Add MixPilot Track at the end of every track: the Master can then correct the tracks directly (see SPLIT)."));
     if (! lastLearn.valid && phase == Phase::Idle)
-        tips.add (u ("Lance l'ASSISTANT pendant le passage le plus fort du morceau pour obtenir un premier réglage complet."));
+        tips.add (u ("Run the ASSISTANT during the loudest part of the song to get a complete first setting."));
     if (phase == Phase::NoSignal)
-        tips.add (u ("Aucun son n'a été entendu : lance la lecture dans Ableton, puis relance l'ASSISTANT."));
+        tips.add (u ("No sound was heard: start playback in Ableton, then run the ASSISTANT again."));
 
     if (lastLearn.valid)
     {
         if (push > 12.0f)
-            tips.add (u ("Le Master doit pousser de +") + String (push, 1) + u (" dB : ton mix arrive très faible. Monte les pistes (ou laisse les MixPilot Track le faire) pour moins écraser le son."));
+            tips.add (u ("The Master has to push by +") + String (push, 1) + u (" dB: your mix arrives very quiet. Raise the tracks (or let MixPilot Track do it) to squash the sound less."));
         if (limGrAvg > 6.0f)
-            tips.add (u ("Le maximizer réduit d'environ ") + String (limGrAvg, 1) + u (" dB : le son risque d'être écrasé. Choisis une sortie moins forte ou baisse PUSH."));
+            tips.add (u ("The maximizer is reducing by about ") + String (limGrAvg, 1) + u (" dB: the sound may get squashed. Pick a quieter output or lower PUSH."));
         if (glueGrDb.load() > 5.0f)
-            tips.add (u ("La GLUE compresse fort : baisse-la si le mix perd du punch."));
+            tips.add (u ("GLUE is compressing hard: lower it if the mix loses punch."));
         if (phase == Phase::Done && integ > -60.0f && std::abs (integ - targetLufs) > 1.0f)
-            tips.add (u ("Le volume est à ") + String (integ - targetLufs, 1) + u (" LU de la cible : relance l'ASSISTANT sur le passage le plus fort, ou ajuste PUSH."));
+            tips.add (u ("Loudness is ") + String (integ - targetLufs, 1) + u (" LU from the target: run the ASSISTANT again on the loudest part, or adjust PUSH."));
 
         // déséquilibre spectral restant
         int worst = -1; float w = 0;
         for (int b = 0; b < mp::kBands; ++b)
             if (std::abs (lastCorrection.mixDiff[(size_t) b]) > std::abs (w)) { w = lastCorrection.mixDiff[(size_t) b]; worst = b; }
         if (worst >= 0 && std::abs (w) > 2.5f)
-            tips.add (u ("Par rapport à la cible, ton mix ") + (w > 0 ? u ("manque de ") : u ("a trop de ")) + u (bandWord (worst))
-                      + u (" : la correction est répartie selon le curseur RÉPARTITION."));
+            tips.add (u ("Compared with the target, your mix has ") + (w > 0 ? u ("too little ") : u ("too much ")) + u (bandWord (worst))
+                      + u (": the correction is shared according to the SPLIT slider."));
     }
 
     if (inPeakHold > 0.5f)
-        tips.add (u ("Le mix arrive au Master au-dessus de 0 dBFS (") + String (inPeakHold, 1) + u (" dB) : baisse le fader Master ou les pistes pour garder de la marge."));
+        tips.add (u ("The mix hits the Master above 0 dBFS (") + String (inPeakHold, 1) + u (" dB): lower the Master fader or the tracks to keep headroom."));
 
     if (lastLearn.valid && mp::outputIsNormalised ((int) param ("output")))
-        tips.add (u ("Sortie ") + u (op.name) + u (" : le morceau est calé à ") + String (targetLufs, 0)
-                  + u (" LUFS car la plateforme baisse les morceaux plus forts. Pour un son plus fort dans Ableton, choisis SoundCloud, Club ou CD."));
+        tips.add (u ("Output ") + u (op.name) + u (": the song is set to ") + String (targetLufs, 0)
+                  + u (" LUFS because the platform turns louder songs down. For a louder sound in Ableton, pick SoundCloud, Club or CD."));
     if (lastLearn.valid && phase == Phase::Done && getLimiterGr() < 0.5f && limGrAvg < 0.5f && ! mp::outputIsNormalised ((int) param ("output")))
-        tips.add (u ("Le maximizer travaille à peine : tu peux monter PUSH ou CLIP pour plus de volume, ou relancer l'ASSISTANT."));
+        tips.add (u ("The maximizer is barely working: raise PUSH or CLIP for more loudness, or run the ASSISTANT again."));
     if ((int) param ("output") == mp::Club && param ("monoBass") < 1.0f)
-        tips.add (u ("Pour le club, active BASSES MONO (vers 120 Hz) : les graves seront solides sur la sono."));
+        tips.add (u ("For club play, turn on MONO BASS (around 120 Hz): the low end will stay solid on the PA."));
 
     // kick / basse
     bool kick = false, bassNoDuck = false;
     for (auto& t : tracks)
     {
-        if (t.instrument == mp::Kick && t.hasProfile) kick = true;
+        if (mp::isKickSource (t.instrument) && t.hasProfile) kick = true;
         if (t.instrument == mp::Bass && t.hasProfile && t.duckDb < 0.1f) bassNoDuck = true;
     }
     if (kick && bassNoDuck)
-        tips.add (u ("Le kick et la basse se disputent les graves : active ESPACE sur la piste basse (MixPilot Track)."));
+        tips.add (u ("Kick and bass are fighting over the low end: turn on SPACE on the bass track (MixPilot Track)."));
 
     if (refShared != nullptr)
     {
         if ((int) param ("target") == 0)
-            tips.add (u ("Une référence est chargée : choisis CIBLE = Référence pour que l'Assistant s'en inspire."));
+            tips.add (u ("A reference is loaded: set TARGET = Reference so the Assistant follows it."));
         else if (param ("refLevel") < 0.5f && refShared->lufs > targetLufs + 3.0f)
-            tips.add (u ("Ta référence est à ") + String (refShared->lufs, 1) + u (" LUFS, ta sortie vise ") + String (targetLufs, 0)
-                      + u (" LUFS : normal, les plateformes baissent les morceaux trop forts. Compare avec ÉCOUTER RÉF. (volume égal)."));
+            tips.add (u ("Your reference is at ") + String (refShared->lufs, 1) + u (" LUFS, your output aims for ") + String (targetLufs, 0)
+                      + u (" LUFS: that's normal, platforms turn loud songs down. Compare with LISTEN REF (level matched)."));
     }
     else if (lastLearn.valid)
-        tips.add (u ("Astuce : glisse un morceau que tu aimes dans RÉFÉRENCE pour viser son équilibre et le comparer à volume égal."));
+        tips.add (u ("Tip: drop a song you like into REFERENCE to aim for its balance and compare at equal loudness."));
 
     if (lastLearn.valid && ! tracks.empty() && param ("masterShare") > 0.95f)
-        tips.add (u ("RÉPARTITION est tout à droite : le Master corrige seul. Glisse vers PISTES pour que les pistes responsables se corrigent elles-mêmes (son plus naturel)."));
+        tips.add (u ("SPLIT is fully right: the Master corrects alone. Slide towards TRACKS so the tracks responsible correct themselves (more natural sound)."));
 
     if (tips.isEmpty())
-        tips.add (u ("Tout est en ordre. Compare avec A/B (volume égal) pour juger le résultat sans être trompé par le volume."));
+        tips.add (u ("Everything looks good. Compare with A/B (level matched) to judge the result without being fooled by loudness."));
     return tips;
 }
 
@@ -689,7 +910,7 @@ StringArray MasterProcessor::getTips() const
 mp::MixReview MasterProcessor::buildReview() const
 {
     mp::MixReview rv;
-    rv.sections = { { u ("Mix global"), {} }, { u ("Pistes"), {} }, { u ("Conflits entre pistes"), {} } };
+    rv.sections = { { u ("Overall mix"), {} }, { u ("Tracks"), {} }, { u ("Track conflicts"), {} } };
     enum { G = 0, T = 1, C = 2 };
     auto freqTxt = [] (float f) { return f >= 1000 ? String (f / 1000, f >= 10000 ? 0 : 0) + " kHz" : String ((int) f) + " Hz"; };
     auto sgn = [] (float v) { return (v >= 0 ? "+" : "") + String (v, 1); };
@@ -699,24 +920,24 @@ mp::MixReview MasterProcessor::buildReview() const
 
     // ------------------------------------------------------------------ global
     if (! lastLearn.valid)
-        rv.add (G, mp::SevWarn, "Assistant", u ("Pas encore lancé : lance l'ASSISTANT sur le passage le plus fort pour régler pistes et master."));
+        rv.add (G, mp::SevWarn, "Assistant", u ("Not run yet: run the ASSISTANT on the loudest part to set up tracks and master."));
     else
-        rv.add (G, mp::SevOk, "Assistant", u ("Réglage effectué pour ") + u (mp::genreProfile ((int) param ("genre")).name) + " / " + u (op.name) + ".");
+        rv.add (G, mp::SevOk, "Assistant", u ("Set up for ") + u (mp::genreProfile ((int) param ("genre")).name) + " / " + u (op.name) + ".");
 
     if (integ > -60.0f)
     {
         const float d = integ - targetLufs;
-        if (std::abs (d) <= 1.0f) rv.add (G, mp::SevOk, "Volume final", String (integ, 1) + u (" LUFS, conforme à la cible (") + String (targetLufs, 1) + ").");
-        else rv.add (G, mp::SevWarn, "Volume final", String (integ, 1) + u (" LUFS, soit ") + sgn (d) + u (" LU par rapport à la cible. Relance l'ASSISTANT sur le passage le plus fort, ou ajuste PUSH."));
+        if (std::abs (d) <= 1.0f) rv.add (G, mp::SevOk, "Final loudness", String (integ, 1) + u (" LUFS, on target (") + String (targetLufs, 1) + ").");
+        else rv.add (G, mp::SevWarn, "Final loudness", String (integ, 1) + u (" LUFS, ") + sgn (d) + u (" LU from the target. Run the ASSISTANT again on the loudest part, or adjust PUSH."));
     }
-    else rv.add (G, mp::SevInfo, "Volume final", u ("Lance la lecture quelques secondes pour mesurer (bouton RESET pour repartir de zéro)."));
+    else rv.add (G, mp::SevInfo, "Final loudness", u ("Play a few seconds to measure (RESET button to start over)."));
 
     {
         const float tp = truePeakHoldForReview;
         if (tp > -99.0f)
         {
-            if (tp > op.ceilingDb + 0.05f) rv.add (G, mp::SevProblem, u ("Crêtes"), u ("True peak ") + String (tp, 1) + u (" dBTP au-dessus du plafond (") + String (op.ceilingDb, 1) + u (") : vérifie que MAXIMIZER est actif et baisse PUSH."));
-            else rv.add (G, mp::SevOk, u ("Crêtes"), u ("True peak max ") + String (tp, 1) + u (" dBTP, sous le plafond."));
+            if (tp > op.ceilingDb + 0.05f) rv.add (G, mp::SevProblem, u ("Peaks"), u ("True peak ") + String (tp, 1) + u (" dBTP above the ceiling (") + String (op.ceilingDb, 1) + u ("): check that MAXIMIZER is on and lower PUSH."));
+            else rv.add (G, mp::SevOk, u ("Peaks"), u ("Max true peak ") + String (tp, 1) + u (" dBTP, under the ceiling."));
         }
     }
 
@@ -731,11 +952,11 @@ mp::MixReview MasterProcessor::buildReview() const
             const auto a = mp::normalised (ob, w), t = mp::normalised (tgt, w);
             int worst = -1; float wv = 0;
             for (int b = 1; b < 9; ++b) if (std::abs (a[(size_t) b] - t[(size_t) b]) > std::abs (wv)) { wv = a[(size_t) b] - t[(size_t) b]; worst = b; }
-            static const char* zone[] = { "extrême grave", "graves", "haut des graves", "bas-médiums", "médiums chauds", "médiums", "haut-médium", "présence", "brillance", "air" };
+            static const char* zone[] = { "sub", "bass", "upper bass", "low mids", "warm mids", "mids", "upper mids", "presence", "brilliance", "air" };
             if (worst >= 0 && std::abs (wv) > 3.0f)
-                rv.add (G, mp::SevWarn, u ("Équilibre"), u ("Trop ") + (wv > 0 ? u ("de ") : u ("peu de ")) + u (zone[worst]) + u (" (") + freqTxt (mp::kBandFreqs[(size_t) worst]) + ", " + sgn (wv)
-                        + u (" dB vs la cible). Relance l'ASSISTANT ; si ça persiste, regarde quelle piste domine cette zone ci-dessous."));
-            else rv.add (G, mp::SevOk, u ("Équilibre"), u ("Proche de la cible ") + (referenceIsTarget() ? u ("(référence)") : u ("du style")) + u (" : aucune zone à plus de 3 dB."));
+                rv.add (G, mp::SevWarn, u ("Balance"), (wv > 0 ? u ("Too much ") : u ("Too little ")) + u (zone[worst]) + u (" (") + freqTxt (mp::kBandFreqs[(size_t) worst]) + ", " + sgn (wv)
+                        + u (" dB vs target). Run the ASSISTANT again; if it persists, check below which track dominates this range."));
+            else rv.add (G, mp::SevOk, u ("Balance"), u ("Close to the ") + (referenceIsTarget() ? u ("reference") : u ("style")) + u (" target: no range off by more than 3 dB."));
         }
     }
 
@@ -746,20 +967,20 @@ mp::MixReview MasterProcessor::buildReview() const
         {
             const float corr = lr / std::sqrt (std::max (1e-12f, ll * rr));
             const float side = ss / mm;
-            if (corr < 0.0f) rv.add (G, mp::SevProblem, u ("Stéréo"), u ("Corrélation négative (") + String (corr, 2) + u (") : problème de phase, le son peut disparaître en mono. Vérifie les élargisseurs stéréo sur les pistes, et baisse LARGEUR."));
-            else if (side < 0.02f) rv.add (G, mp::SevInfo, u ("Stéréo"), u ("Mix presque mono : ça manque d'espace. Monte LARGEUR, ou ajoute de la stéréo sur les nappes et effets."));
-            else if (side > 0.45f) rv.add (G, mp::SevWarn, u ("Stéréo"), u ("Mix très large (risque en mono et en club). Baisse LARGEUR ou active BASSES MONO."));
-            else rv.add (G, mp::SevOk, u ("Stéréo"), u ("Largeur saine, corrélation ") + String (corr, 2) + ".");
+            if (corr < 0.0f) rv.add (G, mp::SevProblem, u ("Stereo"), u ("Negative correlation (") + String (corr, 2) + u ("): phase problem, the sound may vanish in mono. Check stereo wideners on the tracks, and lower WIDTH."));
+            else if (side < 0.02f) rv.add (G, mp::SevInfo, u ("Stereo"), u ("Mix is almost mono: it lacks space. Raise WIDTH, or add stereo to pads and effects."));
+            else if (side > 0.45f) rv.add (G, mp::SevWarn, u ("Stereo"), u ("Very wide mix (risky in mono and in clubs). Lower WIDTH or turn on MONO BASS."));
+            else rv.add (G, mp::SevOk, u ("Stereo"), u ("Healthy width, correlation ") + String (corr, 2) + ".");
         }
         if ((int) param ("output") == mp::Club && param ("monoBass") < 1.0f)
-            rv.add (G, mp::SevWarn, u ("Graves en club"), u ("BASSES MONO est désactivé : active-le (120 Hz) pour des graves solides sur sono."));
+            rv.add (G, mp::SevWarn, u ("Club low end"), u ("MONO BASS is off: turn it on (120 Hz) for a solid low end on the PA."));
     }
 
     // dynamique
-    if (limGrAvg > 6.0f) rv.add (G, mp::SevWarn, "Compression", u ("Le maximizer réduit en moyenne de ") + String (limGrAvg, 1) + u (" dB : le son risque d'être écrasé. Baisse PUSH, monte CLIP, ou choisis une sortie moins forte."));
-    else if (glueGrDb.load() > 5.0f) rv.add (G, mp::SevWarn, "Compression", u ("La GLUE compresse fort : baisse-la si le mix manque de punch."));
-    else if (lastLearn.valid) rv.add (G, mp::SevOk, "Compression", u ("Dynamique maîtrisée (maximizer ") + String (limGrAvg, 1) + u (" dB en moyenne)."));
-    if (inPeakHold > 0.5f) rv.add (G, mp::SevWarn, "Marge", u ("Le mix arrive au Master au-dessus de 0 dBFS : baisse le fader Master ou les pistes de quelques dB."));
+    if (limGrAvg > 6.0f) rv.add (G, mp::SevWarn, "Compression", u ("The maximizer reduces by ") + String (limGrAvg, 1) + u (" dB on average: the sound may get squashed. Lower PUSH, raise CLIP, or pick a quieter output."));
+    else if (glueGrDb.load() > 5.0f) rv.add (G, mp::SevWarn, "Compression", u ("GLUE is compressing hard: lower it if the mix lacks punch."));
+    else if (lastLearn.valid) rv.add (G, mp::SevOk, "Compression", u ("Dynamics under control (maximizer ") + String (limGrAvg, 1) + u (" dB on average)."));
+    if (inPeakHold > 0.5f) rv.add (G, mp::SevWarn, "Headroom", u ("The mix hits the Master above 0 dBFS: lower the Master fader or the tracks by a few dB."));
 
     // ------------------------------------------------------------------ pistes
     struct TI { int slot; String name; int inst; bool prof; mp::Bands ob; float duck, vduck, mask; int maskBand; };
@@ -775,29 +996,29 @@ mp::MixReview MasterProcessor::buildReview() const
         tl.push_back (t);
 
         const String title = t.name + " (" + (t.prof ? u (mp::instrumentProfile (t.inst).name) : String ("?")) + ")";
-        if (s.bypassed.load()) { rv.add (T, mp::SevInfo, title, u ("BYPASS actif : cette piste n'est pas corrigée.")); continue; }
-        if (! t.prof) { rv.add (T, mp::SevWarn, title, u ("Pas encore analysée : lance l'ASSISTANT ou clique ÉCOUTER sur la piste pendant qu'elle joue.")); continue; }
+        if (s.bypassed.load()) { rv.add (T, mp::SevInfo, title, u ("BYPASS on: this track is not being corrected.")); continue; }
+        if (! t.prof) { rv.add (T, mp::SevWarn, title, u ("Not analysed yet: run the ASSISTANT or click LISTEN on the track while it plays.")); continue; }
 
         StringArray notes; int sev = mp::SevOk;
         const float inPk = s.inputPeakDb.load();
-        if (inPk > 0.5f) { sev = mp::SevProblem; notes.add (u ("le son arrive saturé (") + String (inPk, 1) + u (" dBFS) : baisse l'instrument ou l'effet avant MixPilot")); }
-        if (! s.manual.load() && s.confidence.load() < 0.6f) { sev = std::max (sev, (int) mp::SevWarn); notes.add (u ("détection incertaine : vérifie l'INSTRUMENT")); }
+        if (inPk > 0.5f) { sev = mp::SevProblem; notes.add (u ("input is clipping (") + String (inPk, 1) + u (" dBFS): lower the instrument or effect before MixPilot")); }
+        if (! s.manual.load() && s.confidence.load() < 0.6f) { sev = std::max (sev, (int) mp::SevWarn); notes.add (u ("uncertain detection: check INSTRUMENT")); }
         const float trim = s.trimDb.load();
         const float level = s.outIntegrated.load(), tgt = s.targetLufs.load();
         if (level > -60.0f && std::abs (level - tgt) > 2.0f)
-        { sev = std::max (sev, (int) mp::SevWarn); notes.add (u ("niveau ") + sgn (level - tgt) + u (" dB par rapport à sa place dans le mix (GAIN désactivé, limite atteinte ou piste modifiée depuis l'analyse : relance l'écoute)")); }
-        if (trim > 12.0f) { sev = std::max (sev, (int) mp::SevInfo); notes.add (u ("source très faible (+") + String (trim, 1) + u (" dB) : monte-la dans l'instrument")); }
-        if (trim < -12.0f) { sev = std::max (sev, (int) mp::SevInfo); notes.add (u ("source très forte (") + String (trim, 1) + u (" dB) : baisse-la dans l'instrument")); }
-        if (s.gainReductionDb.load() > 8.0f) { sev = std::max (sev, (int) mp::SevWarn); notes.add (u ("compression forte : baisse l'INTENSITÉ de la piste")); }
-        if (! s.following.load()) notes.add (u ("SUIVRE MASTER désactivé"));
-        if (t.mask < -1.0f && t.maskBand >= 0) notes.add (u ("laisse ") + String (-t.mask, 1) + u (" dB de place vers ") + freqTxt (mp::kBandFreqs[(size_t) t.maskBand]));
-        if (t.inst == mp::Bass && t.duck > 0.05f) notes.add (u ("s'efface sous le kick (") + String (t.duck, 1) + " dB)");
-        if (t.inst == mp::Instrumental && t.vduck > 0.05f) notes.add (u ("se creuse sous la voix (") + String (t.vduck, 1) + " dB)");
-        if (std::abs (s.mixShareDb.load()) > 0.3f) notes.add (u ("applique ") + sgn (s.mixShareDb.load()) + u (" dB demandés par le Master"));
-        rv.add (T, sev, title, u ("Gain ") + sgn (trim) + u (" dB") + (notes.isEmpty() ? u (". Rien à signaler.") : " ; " + notes.joinIntoString (" ; ") + "."));
+        { sev = std::max (sev, (int) mp::SevWarn); notes.add (u ("level ") + sgn (level - tgt) + u (" dB from its place in the mix (GAIN off, limit reached or track changed since analysis: listen again)")); }
+        if (trim > 12.0f) { sev = std::max (sev, (int) mp::SevInfo); notes.add (u ("very quiet source (+") + String (trim, 1) + u (" dB): raise it in the instrument")); }
+        if (trim < -12.0f) { sev = std::max (sev, (int) mp::SevInfo); notes.add (u ("very loud source (") + String (trim, 1) + u (" dB): lower it in the instrument")); }
+        if (s.gainReductionDb.load() > 8.0f) { sev = std::max (sev, (int) mp::SevWarn); notes.add (u ("heavy compression: lower the track's AMOUNT")); }
+        if (! s.following.load()) notes.add (u ("FOLLOW MASTER off"));
+        if (t.mask < -1.0f && t.maskBand >= 0) notes.add (u ("makes ") + String (-t.mask, 1) + u (" dB of room around ") + freqTxt (mp::kBandFreqs[(size_t) t.maskBand]));
+        if (t.inst == mp::Bass && t.duck > 0.05f) notes.add (u ("ducks under the kick (") + String (t.duck, 1) + " dB)");
+        if (t.inst == mp::Instrumental && t.vduck > 0.05f) notes.add (u ("dips under the vocal (") + String (t.vduck, 1) + " dB)");
+        if (std::abs (s.mixShareDb.load()) > 0.3f) notes.add (u ("applies ") + sgn (s.mixShareDb.load()) + u (" dB requested by the Master"));
+        rv.add (T, sev, title, u ("Gain ") + sgn (trim) + u (" dB") + (notes.isEmpty() ? u (". Nothing to report.") : "; " + notes.joinIntoString ("; ") + "."));
     }
     if (tl.empty())
-        rv.add (T, mp::SevInfo, u ("Aucune piste reliée"), u ("Ajoute MixPilot Track à la fin de chaque piste pour une révision piste par piste."));
+        rv.add (T, mp::SevInfo, u ("No linked tracks"), u ("Add MixPilot Track at the end of every track for a track-by-track review."));
 
     // ------------------------------------------------------------------ conflits
     int nConf = 0;
@@ -822,24 +1043,24 @@ mp::MixReview MasterProcessor::buildReview() const
             }
             if (best < 0) continue;
             const String pair = A.name + u (" ↔ ") + B.name;
-            const String where = u (" vers ") + freqTxt (mp::kBandFreqs[(size_t) best]);
-            const bool kb = (A.inst == mp::Kick && B.inst == mp::Bass) || (A.inst == mp::Bass && B.inst == mp::Kick);
+            const String where = u (" around ") + freqTxt (mp::kBandFreqs[(size_t) best]);
+            const bool kb = (mp::isKickSource (A.inst) && B.inst == mp::Bass) || (A.inst == mp::Bass && mp::isKickSource (B.inst));
             const bool iv = (A.inst == mp::Instrumental && mp::isVoice (B.inst)) || (B.inst == mp::Instrumental && mp::isVoice (A.inst));
             const auto& bass = A.inst == mp::Bass ? A : B;
             const auto& inst = A.inst == mp::Instrumental ? A : B;
             const auto& low  = mp::instrumentProfile (A.inst).priority < mp::instrumentProfile (B.inst).priority ? A : B;
             if (kb)
-                rv.add (C, bass.duck > 0.05f ? mp::SevOk : mp::SevWarn, pair, u ("Se disputent les graves") + where
-                        + (bass.duck > 0.05f ? u (" : réglé, la basse s'efface sous le kick.") : u (" : active ESPACE sur la piste basse.")));
+                rv.add (C, bass.duck > 0.05f ? mp::SevOk : mp::SevWarn, pair, u ("Fighting over the low end") + where
+                        + (bass.duck > 0.05f ? u (": handled, the bass ducks under the kick.") : u (": turn on SPACE on the bass track.")));
             else if (iv)
-                rv.add (C, inst.vduck > 0.05f ? mp::SevOk : mp::SevWarn, pair, u ("La voix et l'instru se chevauchent") + where
-                        + (inst.vduck > 0.05f ? u (" : réglé, l'instru se creuse quand la voix chante.") : u (" : active ESPACE sur l'instru complète.")));
+                rv.add (C, inst.vduck > 0.05f ? mp::SevOk : mp::SevWarn, pair, u ("Vocal and instrumental overlap") + where
+                        + (inst.vduck > 0.05f ? u (": handled, the instrumental dips when the vocal sings.") : u (": turn on SPACE on the full instrumental.")));
             else
-                rv.add (C, low.mask < -0.9f ? mp::SevOk : mp::SevInfo, pair, u ("Même zone de fréquences") + where
-                        + (low.mask < -0.9f ? u (" : réglé, ") + low.name + u (" laisse la place.") : u (" : si ça sonne brouillon, baisse un peu l'une des deux ou change d'octave.")));
+                rv.add (C, low.mask < -0.9f ? mp::SevOk : mp::SevInfo, pair, u ("Same frequency range") + where
+                        + (low.mask < -0.9f ? u (": handled, ") + low.name + u (" makes room.") : u (": if it sounds muddy, lower one of them a bit or change octave.")));
             ++nConf;
         }
-    if (nConf == 0 && tl.size() > 1) rv.add (C, mp::SevOk, u ("Aucun conflit"), u ("Les pistes reliées occupent des zones différentes."));
+    if (nConf == 0 && tl.size() > 1) rv.add (C, mp::SevOk, u ("No conflicts"), u ("Linked tracks occupy different ranges."));
 
     // mashup : la voix passe-t-elle au-dessus de l'instru ?
     for (auto& v : tl)
@@ -849,26 +1070,34 @@ mp::MixReview MasterProcessor::buildReview() const
                 const float vp = 0.5f * (v.ob[6] + v.ob[7]), ip = 0.5f * (in.ob[6] + in.ob[7]) - in.vduck;
                 const float margin = vp - ip;
                 if (margin < 0.0f)
-                    rv.add (C, mp::SevWarn, v.name + u (" sur ") + in.name, u ("La voix risque d'être couverte dans la zone 2 – 4 kHz (") + sgn (margin)
-                            + u (" dB) : monte l'acapella de ") + String (std::ceil (-margin) + 1, 0) + u (" dB ou augmente l'INTENSITÉ de l'instru."));
+                    rv.add (C, mp::SevWarn, v.name + u (" over ") + in.name, u ("The vocal may get buried in the 2 – 4 kHz range (") + sgn (margin)
+                            + u (" dB): raise the a cappella by ") + String (std::ceil (-margin) + 1, 0) + u (" dB or raise the instrumental's AMOUNT."));
                 else if (margin > 12.0f)
-                    rv.add (C, mp::SevInfo, v.name + u (" sur ") + in.name, u ("La voix domine très nettement (") + sgn (margin) + u (" dB dans la présence) : tu peux la baisser un peu pour mieux la fondre."));
+                    rv.add (C, mp::SevInfo, v.name + u (" over ") + in.name, u ("The vocal clearly dominates (") + sgn (margin) + u (" dB in the presence range): you can lower it a bit to blend it better."));
                 else
-                    rv.add (C, mp::SevOk, v.name + u (" sur ") + in.name, u ("La voix passe bien au-dessus de l'instru (") + sgn (margin) + u (" dB dans la présence)."));
+                    rv.add (C, mp::SevOk, v.name + u (" over ") + in.name, u ("The vocal sits well above the instrumental (") + sgn (margin) + u (" dB in the presence range)."));
             }
 
     // ------------------------------------------------------------------ note
     rv.score = juce::jlimit (0, 100, 100 - 15 * rv.problems - 6 * rv.warnings);
-    rv.verdict = rv.score >= 90 ? u ("Mix prêt : rien de bloquant.")
-               : rv.score >= 70 ? u ("Bon mix : quelques points à vérifier.")
-               : rv.score >= 50 ? u ("À retravailler : plusieurs points à corriger.")
-                                : u ("Problèmes importants : corrige les points en rouge d'abord.");
+    rv.verdict = rv.score >= 90 ? u ("Mix ready: nothing blocking.")
+               : rv.score >= 70 ? u ("Good mix: a few points to check.")
+               : rv.score >= 50 ? u ("Needs work: several points to fix.")
+                                : u ("Major problems: fix the red items first.");
     return rv;
 }
 
 //==============================================================================
 void MasterProcessor::timerCallback()
 {
+    // oversampling quality changed: re-prepare (latency changes)
+    if (oversampler != nullptr && (int) param ("osQuality") + 1 != osOrder)
+    {
+        suspendProcessing (true);
+        prepareToPlay (currentSR, maxBlock);
+        suspendProcessing (false);
+    }
+
     inAnalyzer.update();
     outAnalyzer.update();
     limGrAvg = limGrAvg * 0.97f + 0.03f * getLimiterGr();
@@ -916,6 +1145,11 @@ void MasterProcessor::timerCallback()
             same = same && std::abs (b.mixCorrection[k].load() - lastCorrection.trackDb[(size_t) k]) < 0.001f;
         if (! same) publishMixCorrection (lastCorrection.trackDb);
     }
+
+    // tracks known to the mix: taken when the Assistant finishes, or a few seconds after loading
+    // (tracks get new ids on project reload, so they must not count as new)
+    if ((phase == Phase::Done && lastPhaseSeen != Phase::Done) || (! knownInit && mp::nowMs() - createdMs > 5000)) snapshotTracks();
+    lastPhaseSeen = phase;
 
     const int64_t elapsed = mp::nowMs() - phaseStart;
     switch (phase)
@@ -997,7 +1231,7 @@ void MasterProcessor::timerCallback()
                     const float k = err > 0 ? 1.0f + jlimit (0.0f, 0.8f, getLimiterGr() / 6.0f) : 1.0f;
                     const float step = err * k;
                     pushResidual += step;
-                    setParam ("push", jlimit (0.0f, 24.0f, param ("push") + step));
+                    setParam ("push", jlimit (0.0f, 36.0f, param ("push") + step));
                 }
                 outMeter.resetIntegrated();
                 if (++settleIter >= 4 || std::abs (err) < 0.25f) { phase = Phase::Done; phaseLength = 0; }
@@ -1010,7 +1244,7 @@ void MasterProcessor::timerCallback()
 }
 
 //==============================================================================
-AudioProcessorEditor* MasterProcessor::createEditor() { return new MasterEditor (*this); }
+AudioProcessorEditor* MasterProcessor::createEditor() { return new MasterEditor (*this, "masterScale"); }
 
 void MasterProcessor::getStateInformation (MemoryBlock& dest)
 {

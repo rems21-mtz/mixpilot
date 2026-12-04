@@ -40,10 +40,22 @@ namespace mp
         return o;
     }
 
+    // Lissage léger (Master) : garde les corrections étroites qu'un lissage fort efface
+    inline Bands smoothLight (const Bands& b)
+    {
+        Bands o;
+        for (int i = 0; i < kBands; ++i)
+        {
+            const float l = b[(size_t) std::max (0, i - 1)], r = b[(size_t) std::min (kBands - 1, i + 1)];
+            o[(size_t) i] = 0.15f * l + 0.7f * b[(size_t) i] + 0.15f * r;
+        }
+        return o;
+    }
+
     // Petits ajustements d'équilibre selon la sortie visée
     inline float outputLevelOffset (int output, int inst)
     {
-        if (output == Club)  return inst == Kick ? 1.0f : (inst == Bass ? 0.5f : (inst == Pad ? -0.5f : 0.0f));
+        if (output == Club)  return isKickSource (inst) ? 1.0f : (inst == Bass ? 0.5f : (inst == Pad ? -0.5f : 0.0f));
         if (output == Vinyl) return inst == Bass ? -1.0f : (inst == Hats ? -1.0f : 0.0f);
         if (output == YouTube || output == Streaming) return inst == Vocal ? 0.5f : 0.0f;
         return 0.0f;
@@ -88,13 +100,13 @@ namespace mp
                 for (int b = 1; b < kBands - 1; ++b)
                 {
                     // la basse et le kick se partagent le bas par ducking, pas par EQ
-                    if (b <= 2 && ((inst == Bass && o.instrument == Kick) || (inst == Kick && o.instrument == Bass))) continue;
+                    if (b <= 2 && ((inst == Bass && isKickSource (o.instrument)) || (isKickSource (inst) && o.instrument == Bass))) continue;
                     const bool mine   = me.bandsDb[(size_t) b] > myMax - 9.0f;
                     const bool theirs = o.bandsDb[(size_t) b]  > oMax  - 6.0f;
-                    if (mine && theirs) dip[(size_t) b] -= 1.5f;
+                    if (mine && theirs) dip[(size_t) b] -= 1.0f;
                 }
             }
-            for (auto& d : dip) d = std::max (d, -3.0f);
+            for (auto& d : dip) d = std::max (d, -2.0f);
             dip = smooth3 (dip);
 
             for (int b = 0; b < kBands; ++b)
@@ -103,9 +115,10 @@ namespace mp
                 if (kBandFreqs[(size_t) b] < c.hpfHz * 1.2f) diff[(size_t) b] = 0;
                 // pas de boost là où l'instrument n'a presque rien (on monterait du bruit)
                 if (me.bandsDb[(size_t) b] < myMax - 30.0f) diff[(size_t) b] = std::min (diff[(size_t) b], 0.0f);
-                const float match = juce::jlimit (-5.0f, 4.0f, diff[(size_t) b] * 0.7f);
+                // correction modérée : le Master complète, inutile que chaque piste force sa forme
+                const float match = juce::jlimit (-3.0f, 3.0f, diff[(size_t) b] * 0.5f);
                 c.maskDb[(size_t) b] = dip[(size_t) b] * amount;
-                c.eqDb[(size_t) b]   = juce::jlimit (-6.0f, 4.0f, (match + dip[(size_t) b]) * amount);
+                c.eqDb[(size_t) b]   = juce::jlimit (-4.0f, 3.0f, (match + dip[(size_t) b]) * amount);
             }
         }
 
@@ -131,13 +144,13 @@ namespace mp
         // 6) Basse qui se pousse quand le kick frappe
         if (inst == Instrumental && voicePresent)
         {
-            static const float vByGenre[NumGenres] = { 2.5f, 3.0f, 3.0f, 2.0f, 3.5f };
+            static const float vByGenre[NumGenres] = { 2.5f, 3.0f, 3.0f, 2.0f, 3.5f,  2.5f, 2.5f, 2.5f, 2.0f, 2.0f, 3.5f, 2.0f, 3.0f, 1.5f, 1.5f };
             c.voiceDuckDb = vByGenre[std::clamp (genre, 0, NumGenres - 1)] * amount;
         }
 
         if (inst == Bass && kickPresent)
         {
-            static const float depthByGenre[NumGenres] = { 5.0f, 4.5f, 3.0f, 2.0f, 3.5f };
+            static const float depthByGenre[NumGenres] = { 5.0f, 4.5f, 3.0f, 2.0f, 3.5f,  5.0f, 5.0f, 4.0f, 5.5f, 4.0f, 2.5f, 2.0f, 4.0f, 2.0f, 1.0f };
             c.duckDepthDb = depthByGenre[std::clamp (genre, 0, NumGenres - 1)] * amount;
         }
         return c;
@@ -185,10 +198,12 @@ namespace mp
             const Bands targ = normalised (target.curve, w);
             Bands diff {};
             for (int b = 0; b < kBands; ++b) diff[(size_t) b] = (targ[(size_t) b] - meas[(size_t) b]) * w[(size_t) b];
-            diff = smooth3 (diff);
+            diff = smoothLight (diff);
+            // une référence est suivie entièrement (comme un matching), un style un peu moins
+            const float follow = target.refSideRatio >= 0 ? 1.0f : 0.9f;
             for (int b = 0; b < kBands; ++b)
             {
-                const float d = juce::jlimit (-6.0f, 6.0f, diff[(size_t) b] * 0.9f) * amount;
+                const float d = juce::jlimit (-6.0f, 6.0f, diff[(size_t) b] * follow) * amount;
                 m.mixDiff[(size_t) b] = d;
                 m.eqDb[(size_t) b]    = juce::jlimit (-6.0f, 5.0f, d * (1.0f - share));
                 m.trackDb[(size_t) b] = d - m.eqDb[(size_t) b];
@@ -202,16 +217,18 @@ namespace mp
             // largeur ajustée vers l'image stéréo de la référence, ou celle typique du style
             const float wanted = target.refSideRatio >= 0 ? target.refSideRatio : gp.sideTarget;
             const float w = std::sqrt (std::max (wanted, 1e-6f) / mixSideRatio);
-            m.width = 1.0f + (juce::jlimit (0.7f, 1.5f, w) - 1.0f) * amount;
+            m.width = 1.0f + (juce::jlimit (0.7f, 1.25f, w) - 1.0f) * amount;   // au-delà, les aigus deviennent durs
         }
         // écrêtage doux : surtout utile quand on vise fort (sorties non normalisées)
-        m.clip = gp.clip * (outputIsNormalised (output) ? 0.5f : 1.0f) * juce::jmin (1.0f, amount / 0.8f);
+        // pas d'écrêtage automatique : mesuré, il n'apporte presque aucun volume (le limiteur fait le travail)
+        // mais ajoute de l'intermodulation dans les aigus. Le réglage CLIP reste disponible à la main.
+        m.clip = 0.0f;
         m.warmth     = gp.warmth * amount;
         m.monoBassHz = op.monoBassHz;
         m.highTameDb = op.highTameDb;
         m.ceilingDb  = op.ceilingDb;
         m.releaseMs  = gp.limiterReleaseMs;
-        m.pushDb     = inLufs > -69.0f ? juce::jlimit (0.0f, 24.0f, target.lufs - inLufs) : 0.0f;
+        m.pushDb     = inLufs > -69.0f ? juce::jlimit (0.0f, 36.0f, target.lufs - inLufs) : 0.0f;
         return m;
     }
 

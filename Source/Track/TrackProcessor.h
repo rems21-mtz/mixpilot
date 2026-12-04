@@ -6,6 +6,7 @@
 #include "../Shared/Analysis.h"
 #include "../Shared/Solver.h"
 #include "../Shared/SharedBus.h"
+#include "../Shared/ProEQ.h"
 
 class TrackProcessor : public juce::AudioProcessor,
                        private juce::Timer
@@ -38,6 +39,8 @@ public:
 
     // -------------------------------------------------------------------------
     juce::AudioProcessorValueTreeState apvts;
+    mp::ProEQ proEq;                       // bandes ajoutées à la main
+    mp::ProEqParams proModel { apvts, proEq };
     mp::SpectrumAnalyzer inAnalyzer, outAnalyzer;
     mp::LoudnessMeter inMeter, outMeter;
     mp::PeakHold inputPeak;
@@ -64,6 +67,13 @@ public:
     juce::String getTrackName() const     { const juce::SpinLock::ScopedLockType sl (nameLock); return trackName; }
 
     float  eqResponseDb (float f) const   { return eq.responseDb (f); }
+
+    // EQ éditable : gain final d'une bande = analyse + retouche manuelle (eqAdjN), fréquence décalée par eqShiftN
+    float  getAnalysisBandGainDb (int band) const;
+    float  getBandGainDb (int band) const;
+    float  getBandFreq (int band) const;
+    bool   isBandEdited (int band) const;
+    bool   isEqEditable() const;
     juce::StringArray getTips() const;
     bool   receivesMasterCorrection() const;
     double getCurrentSampleRate() const   { return currentSR; }
@@ -75,6 +85,10 @@ private:
     void solve();
     void applyCorrection();
     float param (const char* id) const { return apvts.getRawParameterValue (id)->load(); }
+    float userEqDb (int band) const;
+    using EqEdits = std::array<float, 2 * mp::kBands>;
+    EqEdits currentEdits() const;
+    EqEdits editsApplied {};
 
     double currentSR = 48000.0;
     uint64_t instanceId = mp::makeInstanceId();
