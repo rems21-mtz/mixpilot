@@ -21,7 +21,8 @@ namespace mp
     // -------------------------------------------------------------------------
     // L'ordre est conservé pour la compatibilité des projets : l'ancien "Hip-hop / Trap" (index 1) devient "Trap",
     // le nouveau style "Rap / Hip-hop" est ajouté à la fin.
-    enum Genre { Electro = 0, Trap, Pop, Rock, Rap, NumGenres };
+    enum Genre { Electro = 0, Trap, Pop, Rock, Rap,
+                 House, FrenchHouse, AfroHouse, Techno, DnB, RnB, Lofi, Reggaeton, Metal, Cinematic, NumGenres };
     constexpr int HipHop = Trap;   // ancien nom
 
     struct GenreProfile
@@ -48,6 +49,16 @@ namespace mp
             // Rap / Hip-hop : voix très en avant et intelligible, kick/caisse claire qui claquent,
             // basses rondes (moins de sub que la trap), bas-médiums chaleureux, image centrée
             { "Rap / Hip-hop",            { 1, 4, 2, 0,  0, -1, -1, -2, -3, -7.5f }, 0.42f, 1.00f, 0.40f,  90.0f, 1.15f, 0.40f, 0.08f },
+            { "House",                    { 3, 4, 2,-1, -1, -2, -2, -3, -4, -7.5f }, 0.42f, 1.10f, 0.25f,  90.0f, 1.10f, 0.45f, 0.14f },
+            { "French house / Disco",     { 2, 4, 2, 0, -1, -1, -2, -3, -3, -6.5f }, 0.50f, 1.10f, 0.40f,  90.0f, 1.15f, 0.45f, 0.14f },
+            { "Afro house",               { 3, 4, 2, 0, -1, -2, -2, -3, -4, -7.5f }, 0.38f, 1.15f, 0.25f, 100.0f, 1.00f, 0.40f, 0.16f },
+            { "Techno",                   { 4, 5, 2,-1, -1, -2, -3, -4, -5, -9.0f }, 0.48f, 1.10f, 0.30f,  70.0f, 1.25f, 0.55f, 0.12f },
+            { "Drum & Bass",              { 5, 5, 1,-1, -1, -1, -2, -2, -3, -6.0f }, 0.45f, 1.10f, 0.30f,  60.0f, 1.25f, 0.55f, 0.12f },
+            { "R&B / Soul",               { 2, 3, 2, 0,  0, -1, -2, -2, -3, -6.5f }, 0.35f, 1.05f, 0.35f, 110.0f, 1.00f, 0.30f, 0.12f },
+            { "Lo-fi / Chill",            { 1, 3, 3, 1,  0, -2, -3, -5, -7,-12.0f }, 0.30f, 0.95f, 0.55f, 130.0f, 0.85f, 0.25f, 0.10f },
+            { "Reggaeton / Latin",        { 4, 5, 2,-1, -1, -1, -2, -2, -3, -6.5f }, 0.42f, 1.05f, 0.30f,  80.0f, 1.15f, 0.50f, 0.10f },
+            { "Metal",                    {-1, 2, 0,-1, -1,  0, -1, -2, -3, -7.0f }, 0.40f, 1.05f, 0.30f,  70.0f, 1.20f, 0.45f, 0.14f },
+            { "Cinematic / Orchestral",   { 0, 2, 1, 0, -1, -2, -3, -4, -5, -8.0f }, 0.20f, 1.15f, 0.10f, 200.0f, 0.70f, 0.10f, 0.18f },
         };
         return p[g < 0 || g >= NumGenres ? Pop : g];
     }
@@ -85,13 +96,13 @@ namespace mp
     inline float outputLufs (int output, int genre)
     {
         static const float t[NumOutputs][NumGenres] = {
-            //  Electro  Trap    Pop     Rock    Rap
-            { -14.0f, -14.0f, -14.0f, -14.0f, -14.0f },   // Streaming (normalisé)
-            {  -7.0f,  -7.0f,  -8.0f,  -8.5f,  -7.5f },   // Club
-            { -13.0f, -13.0f, -13.0f, -13.0f, -13.0f },   // YouTube (normalisé)
-            {  -8.0f,  -8.0f,  -9.0f, -10.0f,  -8.5f },   // SoundCloud
-            {  -8.0f,  -8.0f,  -9.0f, -10.0f,  -8.5f },   // CD
-            { -10.0f, -10.0f, -11.0f, -12.0f, -10.5f },   // Vinyle
+            //  Electro  Trap    Pop     Rock    Rap  | House French Afro Techno DnB RnB Lofi Reggaeton Metal Cinematic
+            { -14.0f, -14.0f, -14.0f, -14.0f, -14.0f, -14.0f, -14.0f, -14.0f, -14.0f, -14.0f, -14.0f, -14.0f, -14.0f, -14.0f, -14.0f },   // Streaming (normalisé)
+            {  -7.0f,  -7.0f,  -8.0f,  -8.5f,  -7.5f, -7.5f, -8.0f, -8.0f, -7.0f, -7.0f, -9.0f, -11.0f, -7.5f, -7.5f, -12.0f },   // Club
+            { -13.0f, -13.0f, -13.0f, -13.0f, -13.0f, -13.0f, -13.0f, -13.0f, -13.0f, -13.0f, -13.0f, -13.0f, -13.0f, -13.0f, -13.0f },   // YouTube (normalisé)
+            {  -8.0f,  -8.0f,  -9.0f, -10.0f,  -8.5f, -8.5f, -9.0f, -9.0f, -8.0f, -8.0f, -10.0f, -12.0f, -8.5f, -8.5f, -13.0f },   // SoundCloud
+            {  -8.0f,  -8.0f,  -9.0f, -10.0f,  -8.5f, -8.5f, -9.0f, -9.0f, -8.0f, -8.0f, -10.0f, -12.0f, -8.5f, -8.5f, -13.0f },   // CD
+            { -10.0f, -10.0f, -11.0f, -12.0f, -10.5f, -10.5f, -11.0f, -11.0f, -10.0f, -10.0f, -12.0f, -13.0f, -10.5f, -11.0f, -14.0f },   // Vinyle
         };
         if (output < 0 || output >= NumOutputs || genre < 0 || genre >= NumGenres) return -14.0f;
         return t[output][genre];
@@ -152,6 +163,16 @@ namespace mp
             { -1.0f, 0.0f, 0.0f,-1.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f,-0.5f, 1.5f,-0.5f },   // Pop
             {  0.0f, 1.5f,-0.5f, 0.0f, 1.0f,-1.0f,-1.0f, 2.0f, 0.0f, 0.5f, 0.5f, 1.0f },   // Rock
             {  0.5f, 1.5f,-0.5f, 0.5f, 2.5f,-1.0f,-1.5f,-1.0f, 0.0f,-0.5f, 2.0f, 1.0f },   // Rap (voix très en avant, caisse claire qui claque)
+            {  1.0f, 0.0f, 0.0f, 1.0f,-1.0f, 0.0f, 0.0f,-1.0f, 0.0f, 0.5f,-0.5f, 1.0f },   // House
+            {  0.5f, 0.5f, 0.0f, 1.5f,-0.5f, 0.0f, 0.0f, 0.5f, 0.0f, 0.5f, 0.0f, 0.5f },   // French house / Disco (basse et guitare funky)
+            {  1.0f, 0.0f, 1.0f, 0.5f,-0.5f,-0.5f, 0.0f,-1.0f, 0.0f, 0.5f,-0.5f, 1.0f },   // Afro house (percussions devant)
+            {  1.5f,-0.5f, 0.5f, 0.5f,-2.0f, 0.5f,-0.5f,-1.0f, 0.0f, 0.5f,-1.0f, 1.5f },   // Techno (kick roi)
+            {  0.5f, 1.5f, 0.5f, 1.5f,-0.5f, 0.0f,-0.5f,-1.0f, 0.0f, 0.5f, 0.0f, 1.0f },   // Drum & Bass (caisse claire et basse)
+            { -0.5f, 0.0f,-0.5f, 0.5f, 2.5f,-1.0f, 0.0f, 0.0f, 0.0f,-0.5f, 2.0f,-0.5f },   // R&B / Soul (voix)
+            { -0.5f, 0.0f,-1.0f, 0.0f, 0.5f,-0.5f, 1.0f, 0.5f, 0.0f, 0.5f, 0.5f, 0.0f },   // Lo-fi / Chill (claviers devant)
+            {  1.0f, 1.0f, 0.5f, 1.5f, 1.5f,-0.5f,-1.0f,-1.0f, 0.0f, 0.0f, 1.0f, 1.0f },   // Reggaeton / Latin (dembow)
+            {  0.5f, 1.0f,-1.0f, 0.0f, 0.5f,-1.0f,-1.5f, 2.5f, 0.0f, 0.5f, 0.0f, 1.0f },   // Metal (guitares)
+            { -1.0f,-1.0f,-1.0f,-0.5f, 0.0f, 0.5f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f,-1.0f },   // Cinematic / Orchestral (nappes et cordes)
         };
         if (g < 0 || g >= NumGenres || inst < 0 || inst >= NumInstruments) return 0.0f;
         return o[g][inst];

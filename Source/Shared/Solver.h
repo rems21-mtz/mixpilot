@@ -144,13 +144,13 @@ namespace mp
         // 6) Basse qui se pousse quand le kick frappe
         if (inst == Instrumental && voicePresent)
         {
-            static const float vByGenre[NumGenres] = { 2.5f, 3.0f, 3.0f, 2.0f, 3.5f };
+            static const float vByGenre[NumGenres] = { 2.5f, 3.0f, 3.0f, 2.0f, 3.5f,  2.5f, 2.5f, 2.5f, 2.0f, 2.0f, 3.5f, 2.0f, 3.0f, 1.5f, 1.5f };
             c.voiceDuckDb = vByGenre[std::clamp (genre, 0, NumGenres - 1)] * amount;
         }
 
         if (inst == Bass && kickPresent)
         {
-            static const float depthByGenre[NumGenres] = { 5.0f, 4.5f, 3.0f, 2.0f, 3.5f };
+            static const float depthByGenre[NumGenres] = { 5.0f, 4.5f, 3.0f, 2.0f, 3.5f,  5.0f, 5.0f, 4.0f, 5.5f, 4.0f, 2.5f, 2.0f, 4.0f, 2.0f, 1.0f };
             c.duckDepthDb = depthByGenre[std::clamp (genre, 0, NumGenres - 1)] * amount;
         }
         return c;
