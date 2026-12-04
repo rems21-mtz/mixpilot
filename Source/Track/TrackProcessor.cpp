@@ -17,24 +17,31 @@ AudioProcessorValueTreeState::ParameterLayout TrackProcessor::createLayout()
 
     StringArray insts { "Auto" };
     for (int i = 0; i < mp::NumInstruments; ++i) insts.add (String::fromUTF8 (mp::instrumentProfile (i).name));
-    StringArray genres { "Suivre le Master" };
+    StringArray genres { "Follow Master" };
     for (int i = 0; i < mp::NumGenres; ++i) genres.add (String::fromUTF8 (mp::genreProfile (i).name));
 
     l.add (std::make_unique<AudioParameterChoice> (ParameterID { "instrument", 1 }, "Instrument", insts, 0));
     l.add (std::make_unique<AudioParameterChoice> (ParameterID { "genre", 1 }, "Style", genres, 0));
-    l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "amount", 1 }, String::fromUTF8 ("Intensité"), NormalisableRange<float> (0, 1), 0.8f, pc));
-    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "gainOn", 1 }, "Gain actif", true));
-    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "eqOn", 1 },   "EQ actif", true));
-    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "compOn", 1 }, "Compression active", true));
-    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "duckOn", 1 }, "Espace actif", true));
+    l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "amount", 1 }, "Amount", NormalisableRange<float> (0, 1), 0.8f, pc));
+    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "gainOn", 1 }, "Gain on", true));
+    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "eqOn", 1 },   "EQ on", true));
+    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "compOn", 1 }, "Compression on", true));
+    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "duckOn", 1 }, "Space on", true));
     l.add (std::make_unique<AudioParameterBool>   (ParameterID { "bypass", 1 }, "Bypass", false));
-    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "followMaster", 1 }, String::fromUTF8 ("Suivre les corrections du Master"), true));
-    // Réglages fins (v4), neutres par défaut
-    auto dB = AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; });
-    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "gainTrim", 1 },   String::fromUTF8 ("Gain fin"), NormalisableRange<float> (-12, 12, 0.1f), 0.0f, dB));
-    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "compThrOfs", 1 }, String::fromUTF8 ("Seuil compression"), NormalisableRange<float> (-12, 12, 0.1f), 0.0f, dB));
-    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "compForce", 1 },  String::fromUTF8 ("Force compression"), NormalisableRange<float> (0, 3, 0.01f), 1.0f, pc));
-    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "duckAmt", 1 },    String::fromUTF8 ("Force de l'espace"), NormalisableRange<float> (0, 2, 0.01f), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "followMaster", 1 }, "Follow Master corrections", true));
+
+    // Retouches manuelles de l'EQ (points déplacés à la souris), ajoutées par-dessus l'analyse
+    auto dB  = AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return (v > 0 ? "+" : "") + String (v, 1) + " dB"; });
+    auto oct = AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return (v > 0 ? "+" : "") + String (v, 2) + " oct"; });
+    for (int b = 0; b < mp::kBands; ++b)
+    {
+        const String hz = String (mp::kBandFreqs[(size_t) b], 0) + " Hz";
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "eqAdj" + String (b), 2 }, "EQ edit " + hz,
+                                                      NormalisableRange<float> (-24, 24, 0.01f), 0.0f, dB));
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "eqShift" + String (b), 2 }, "EQ freq " + hz,
+                                                      NormalisableRange<float> (-mp::kMaxBandShiftOct, mp::kMaxBandShiftOct, 0.001f), 0.0f, oct));
+    }
+    mp::ProEQ::addParameters (l, 3);
     return l;
 }
 
@@ -48,6 +55,7 @@ TrackProcessor::TrackProcessor()
     vLp1.setType (dsp::LinkwitzRileyFilterType::lowpass);  vHp1.setType (dsp::LinkwitzRileyFilterType::highpass);
     vLp2.setType (dsp::LinkwitzRileyFilterType::lowpass);  vHp2.setType (dsp::LinkwitzRileyFilterType::highpass);
     vAp2.setType (dsp::LinkwitzRileyFilterType::allpass);
+    proEq.attach (apvts);
     slot = mp::claimSlot (instanceId);
     lastListenRequest = mp::bus().listenRequest.load();
     startTimerHz (30);
@@ -70,6 +78,7 @@ void TrackProcessor::prepareToPlay (double sr, int block)
     currentSR = sr;
     const int nCh = jlimit (1, 2, getTotalNumOutputChannels());
     eq.prepare (sr);
+    proEq.prepare (sr);
     comp.prepare (sr);
     dsp::ProcessSpec spec { sr, (uint32) jmax (block, 32), (uint32) nCh };
     for (auto* f : { &duckLp, &duckHp }) { f->prepare (spec); f->setCutoffFrequency (180.0f); }
@@ -157,18 +166,18 @@ void TrackProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
 
     // 1) Coupe-bas + EQ
     eq.process (buffer);
+    proEq.process (buffer);
 
     // 2) Compression
     if (compActive.load() && param ("compOn") > 0.5f)
     {
-        // réglages fins : décalage du seuil et force du taux, par-dessus la solution automatique
-        comp.setParams (compThr.load() + param ("compThrOfs"), 1.0f + (compRatio.load() - 1.0f) * param ("compForce"), compAtt.load(), compRel.load(), 6.0f);
+        comp.setParams (compThr.load(), compRatio.load(), compAtt.load(), compRel.load(), 6.0f);
         comp.process (buffer);
     }
     else comp.gainReductionDb.store (0.0f);
 
     // 3) Espace : la basse se pousse quand le kick frappe
-    const float depth = duckDepth.load() * param ("duckAmt");
+    const float depth = duckDepth.load();
     if (inst == mp::Bass && depth > 0.05f && param ("duckOn") > 0.5f)
     {
         float kick = 0;
@@ -200,7 +209,7 @@ void TrackProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
     else duckGrDb.store (0.0f);
 
     // 3b) Instru complète : les médiums se creusent quand la voix chante (place pour l'acapella)
-    const float vDepth = voiceDuckDepth.load() * param ("duckAmt");
+    const float vDepth = voiceDuckDepth.load();
     if (inst == mp::Instrumental && vDepth > 0.05f && param ("duckOn") > 0.5f)
     {
         float voice = 0;
@@ -236,10 +245,11 @@ void TrackProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
     else voiceDuckGrDb.store (0.0f);
 
     // 4) Gain de placement
-    trimGain.setTargetValue (param ("gainOn") > 0.5f ? mp::dbToGain (trimTarget.load() + param ("gainTrim")) : 1.0f);
+    trimGain.setTargetValue (param ("gainOn") > 0.5f ? mp::dbToGain (trimTarget.load()) : 1.0f);
     if (trimGain.isSmoothing() || std::abs (trimGain.getTargetValue() - 1.0f) > 1e-5f)
         for (int i = 0; i < n; ++i) { const float g = trimGain.getNextValue(); for (int c = 0; c < nCh; ++c) ch[c][i] *= g; }
 
+    proEq.listen (buffer);
     outMeter.process (ch, nCh, n);
     outAnalyzer.push (ch, nCh, n);
 }
@@ -277,13 +287,13 @@ String TrackProcessor::getStatusText() const
 {
     switch (phase)
     {
-        case Phase::Idle:      return String::fromUTF8 ("Clique sur ÉCOUTER pendant que la piste joue (ou lance l'Assistant du Master)");
-        case Phase::Listening: return String::fromUTF8 ("Écoute de la piste…");
-        case Phase::Solving:   return String::fromUTF8 ("Comparaison avec les autres pistes…");
-        case Phase::Settling:  return String::fromUTF8 ("Calage du niveau…");
-        case Phase::Locked:    return String::fromUTF8 ("Corrigée pour : ") + String::fromUTF8 (mp::genreProfile (getEffectiveGenre()).name)
+        case Phase::Idle:      return String::fromUTF8 ("Click LISTEN while the track plays (or run the Master's Assistant)");
+        case Phase::Listening: return String::fromUTF8 ("Listening to the track…");
+        case Phase::Solving:   return String::fromUTF8 ("Comparing with the other tracks…");
+        case Phase::Settling:  return String::fromUTF8 ("Setting the level…");
+        case Phase::Locked:    return String::fromUTF8 ("Corrected for: ") + String::fromUTF8 (mp::genreProfile (getEffectiveGenre()).name)
                                       + " / " + String::fromUTF8 (mp::outputProfile (getEffectiveOutput()).name);
-        case Phase::NoSignal:  return String::fromUTF8 ("Aucun son détecté : lance la lecture puis réessaie");
+        case Phase::NoSignal:  return String::fromUTF8 ("No sound detected: start playback and try again");
     }
     return {};
 }
@@ -312,9 +322,11 @@ void TrackProcessor::solve()
 
     correction = mp::solveTrack (inst, learned, learnedLufs, getEffectiveGenre(), getEffectiveOutput(), param ("amount"), others, kickPresent, voicePresent);
 
-    // Ce que cette piste apporte au mix après ses propres corrections
+    // Ce que cette piste apporte au mix après ses propres corrections (retouches manuelles comprises)
     const float trimNow = correction.trimDb + trimResidual;
-    const auto myOut = mp::estimateOutBands (learned.bandsDb, correction, trimNow);
+    auto withEdits = correction;
+    for (int k = 0; k < mp::kBands; ++k) withEdits.eqDb[(size_t) k] += userEqDb (k);
+    const auto myOut = mp::estimateOutBands (learned.bandsDb, withEdits, trimNow);
     if (slot >= 0)
         for (int k = 0; k < mp::kBands; ++k) mp::bus().slots[slot].outBands[k].store (myOut[(size_t) k]);
 
@@ -348,9 +360,14 @@ void TrackProcessor::applyCorrection()
     const bool haveSolution = learned.valid;
     const bool eqOn = param ("eqOn") > 0.5f && haveSolution;
 
-    mp::Bands g {};
-    for (int k = 0; k < mp::kBands; ++k) g[(size_t) k] = jlimit (-9.0f, 6.0f, c.eqDb[(size_t) k] + c.mixDb[(size_t) k]);
-    mp::configureOctaveEQ (eq, 0, g, eqOn);
+    mp::Bands g {}, shift {};
+    for (int k = 0; k < mp::kBands; ++k)
+    {
+        g[(size_t) k] = getBandGainDb (k);
+        shift[(size_t) k] = param (("eqShift" + String (k)).toRawUTF8());
+    }
+    mp::configureOctaveEQ (eq, 0, g, eqOn, shift);
+    editsApplied = currentEdits();
     eq.setBand (10, mp::BiquadCoeffs::HighPass, c.hpfHz, 0.7071f, 0.0f, eqOn && c.hpfHz > 21.0f);
 
     compThr.store (c.compThresholdDb); compRatio.store (c.compRatio);
@@ -385,6 +402,9 @@ void TrackProcessor::timerCallback()
         lastListenRequest = req;
         if (param ("bypass") < 0.5f) startListening (b.listenSeconds.load());
     }
+
+    // Un point d'EQ a bougé (souris, automation) : on l'applique tout de suite
+    if (learned.valid && currentEdits() != editsApplied) applyCorrection();
 
     const int64_t elapsed = mp::nowMs() - phaseStart;
     switch (phase)
@@ -460,7 +480,7 @@ void TrackProcessor::timerCallback()
         s.loudness.store (outMeter.getShortTerm());
         s.trimDb.store (appliedTrim.load());
         s.gainReductionDb.store (comp.gainReductionDb.load());
-        for (int k = 0; k < mp::kBands; ++k) s.eq[k].store (correction.eqDb[(size_t) k] + correction.mixDb[(size_t) k]);
+        for (int k = 0; k < mp::kBands; ++k) s.eq[k].store (getBandGainDb (k));
         s.duckDb.store (param ("duckOn") > 0.5f ? duckDepth.load() : 0.0f);
         s.inputPeakDb.store (inPeakHold);
         s.confidence.store (detection.confidence);
@@ -485,7 +505,7 @@ void TrackProcessor::timerCallback()
             s.hasProfile.store (1);
         }
         const auto nm = getTrackName();
-        s.setName ((nm.isNotEmpty() ? nm : String ("Piste ") + String (slot + 1)).toRawUTF8());
+        s.setName ((nm.isNotEmpty() ? nm : String ("Track ") + String (slot + 1)).toRawUTF8());
     }
 }
 
@@ -502,53 +522,53 @@ StringArray TrackProcessor::getTips() const
     const bool manual = (int) param ("instrument") > 0;
 
     if (param ("bypass") > 0.5f)
-        tips.add (u ("BYPASS est actif : cette piste n'est pas corrigée."));
+        tips.add (u ("BYPASS is on: this track is not being corrected."));
     if (! isLinked())
-        tips.add (u ("Ajoute MixPilot Master sur la piste Master : cette piste suivra alors le style, la sortie et les corrections du mix."));
+        tips.add (u ("Add MixPilot Master on the Master track: this track will then follow the style, output and mix corrections."));
     if (! learned.valid)
-        tips.add (u ("Clique ÉCOUTER pendant que la piste joue (8 s), ou lance l'ASSISTANT depuis le Master pour analyser toutes les pistes d'un coup."));
+        tips.add (u ("Click LISTEN while the track plays (8 s), or run the ASSISTANT from the Master to analyse every track at once."));
     if (phase == Phase::NoSignal)
-        tips.add (u ("Aucun son n'a été entendu : lance la lecture (la piste doit jouer), puis réessaie."));
+        tips.add (u ("No sound was heard: start playback (the track must be playing), then try again."));
     if (inPeakHold > 0.5f)
-        tips.add (u ("Le son arrive saturé (") + String (inPeakHold, 1) + u (" dBFS) : baisse le volume de l'instrument ou de l'effet placé avant MixPilot."));
+        tips.add (u ("Input is clipping (") + String (inPeakHold, 1) + u (" dBFS): lower the instrument or effect placed before MixPilot."));
 
     if (learned.valid)
     {
         if (! manual && detection.confidence < 0.6f)
-            tips.add (u ("Détection incertaine (") + String (roundToInt (detection.confidence * 100)) + u (" %) : vérifie l'INSTRUMENT et choisis-le à la main si besoin."));
+            tips.add (u ("Uncertain detection (") + String (roundToInt (detection.confidence * 100)) + u (" %): check INSTRUMENT and pick it by hand if needed."));
         if (manual && detection.instrument != getResolvedInstrument())
-            tips.add (u ("Instrument choisi à la main. L'analyse entendait plutôt : ") + u (mp::instrumentProfile (detection.instrument).name) + ".");
+            tips.add (u ("Instrument picked by hand. The analysis heard: ") + u (mp::instrumentProfile (detection.instrument).name) + ".");
         if (appliedTrim.load() > 12.0f)
-            tips.add (u ("Piste très faible à la source (+") + String (appliedTrim.load(), 1) + u (" dB) : monte-la dans l'instrument pour un meilleur rapport signal/bruit."));
+            tips.add (u ("Very quiet source (+") + String (appliedTrim.load(), 1) + u (" dB): raise it in the instrument for a better signal-to-noise ratio."));
         if (appliedTrim.load() < -12.0f)
-            tips.add (u ("Piste très forte à la source (") + String (appliedTrim.load(), 1) + u (" dB) : baisse-la dans l'instrument pour garder de la marge."));
+            tips.add (u ("Very loud source (") + String (appliedTrim.load(), 1) + u (" dB): lower it in the instrument to keep headroom."));
         if (comp.gainReductionDb.load() > 8.0f)
-            tips.add (u ("Compression forte : baisse l'INTENSITÉ si la piste perd de la vie."));
+            tips.add (u ("Heavy compression: lower AMOUNT if the track loses life."));
         if (getResolvedInstrument() == mp::Bass && c.duckDepthDb > 0.05f && param ("duckOn") < 0.5f)
-            tips.add (u ("Active ESPACE : la basse laissera passer le kick (graves plus clairs)."));
+            tips.add (u ("Turn on SPACE: the bass will make way for the kick (clearer low end)."));
         if (getResolvedInstrument() == mp::Bass && c.duckDepthDb <= 0.05f && isLinked())
-            tips.add (u ("Aucun kick relié : mets MixPilot Track sur ton kick pour que la basse lui fasse de la place automatiquement."));
+            tips.add (u ("No linked kick: put MixPilot Track on your kick so the bass makes room for it automatically."));
 
         int worst = -1; float w = 0;
         for (int b = 0; b < mp::kBands; ++b) if (std::abs (c.mixDb[(size_t) b]) > std::abs (w)) { w = c.mixDb[(size_t) b]; worst = b; }
         if (worst >= 0 && std::abs (w) > 0.3f)
         {
             const float f = mp::kBandFreqs[(size_t) worst];
-            tips.add (u ("Le Master demande ") + (w > 0 ? "+" : "") + String (w, 1) + u (" dB autour de ")
+            tips.add (u ("The Master asks for ") + (w > 0 ? "+" : "") + String (w, 1) + u (" dB around ")
                       + (f >= 1000 ? String (f / 1000, 0) + " kHz" : String ((int) f) + " Hz")
-                      + u (" à cette piste pour équilibrer le mix (barres violettes)."));
+                      + u (" on this track to balance the mix (purple bars)."));
         }
         if (getResolvedInstrument() == mp::Instrumental && c.voiceDuckDb <= 0.05f && isLinked())
-            tips.add (u ("Mashup : mets MixPilot Track sur l'acapella (instrument « Acapella ») : cette instru lui fera de la place automatiquement."));
+            tips.add (u ("Mashup: put MixPilot Track on the a cappella (instrument \"A cappella\"): this instrumental will make room for it automatically."));
         if (getResolvedInstrument() == mp::Instrumental && c.voiceDuckDb > 0.05f && param ("duckOn") < 0.5f)
-            tips.add (u ("Active ESPACE : l'instru se creusera dans les médiums quand la voix chante."));
+            tips.add (u ("Turn on SPACE: the instrumental will dip its mids when the vocal sings."));
         if (getResolvedInstrument() == mp::Vocal && ! manual)
-            tips.add (u ("Si c'est une acapella complète (voix d'un autre morceau), choisis INSTRUMENT = Acapella pour la rendre prioritaire."));
+            tips.add (u ("If this is a full a cappella (vocal from another song), set INSTRUMENT = A cappella to give it priority."));
         if (isLinked() && param ("followMaster") < 0.5f)
-            tips.add (u ("SUIVRE MASTER est désactivé : cette piste ignore les corrections demandées par le Master."));
+            tips.add (u ("FOLLOW MASTER is off: this track ignores the corrections requested by the Master."));
     }
     if (tips.isEmpty())
-        tips.add (u ("Tout est en ordre. Astuce : passe la souris sur chaque élément pour une explication, ou clique sur ?."));
+        tips.add (u ("Everything looks good. Tip: hover over any element for an explanation, or click ?."));
     return tips;
 }
 
@@ -562,7 +582,49 @@ void TrackProcessor::updateTrackProperties (const TrackProperties& p)
 }
 
 //==============================================================================
-AudioProcessorEditor* TrackProcessor::createEditor() { return new TrackEditor (*this); }
+float TrackProcessor::userEqDb (int band) const
+{
+    return param (("eqAdj" + String (band)).toRawUTF8());
+}
+
+float TrackProcessor::getAnalysisBandGainDb (int band) const
+{
+    return jlimit (-6.0f, 4.0f, correction.eqDb[(size_t) band] + correction.mixDb[(size_t) band]);
+}
+
+float TrackProcessor::getBandGainDb (int band) const
+{
+    return jlimit (-12.0f, 12.0f, getAnalysisBandGainDb (band) + userEqDb (band));
+}
+
+float TrackProcessor::getBandFreq (int band) const
+{
+    return mp::octaveEQFreq (band) * std::exp2 (param (("eqShift" + String (band)).toRawUTF8()));
+}
+
+bool TrackProcessor::isBandEdited (int band) const
+{
+    return std::abs (userEqDb (band)) > 0.05f || std::abs (param (("eqShift" + String (band)).toRawUTF8())) > 0.005f;
+}
+
+bool TrackProcessor::isEqEditable() const
+{
+    return learned.valid && param ("eqOn") > 0.5f && param ("bypass") < 0.5f;
+}
+
+TrackProcessor::EqEdits TrackProcessor::currentEdits() const
+{
+    EqEdits e {};
+    for (int k = 0; k < mp::kBands; ++k)
+    {
+        e[(size_t) (2 * k)]     = userEqDb (k);
+        e[(size_t) (2 * k + 1)] = param (("eqShift" + String (k)).toRawUTF8());
+    }
+    return e;
+}
+
+//==============================================================================
+AudioProcessorEditor* TrackProcessor::createEditor() { return new TrackEditor (*this, "trackScale"); }
 
 void TrackProcessor::getStateInformation (MemoryBlock& dest)
 {

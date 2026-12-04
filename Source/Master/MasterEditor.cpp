@@ -12,88 +12,88 @@ namespace
     std::vector<HelpOverlay::Section> masterHelp()
     {
         return {
-            { u ("Démarrage rapide"),
-              u ("1. Mets MixPilot Track à la fin de chaque piste, et MixPilot Master à la fin de la piste Master.\n"
-                 "2. Choisis le STYLE et la SORTIE (où le morceau sera diffusé).\n"
-                 "3. Lance la lecture sur le passage le plus fort, puis clique sur ASSISTANT (30 à 40 s).\n"
-                 "4. Écoute, compare avec A/B, puis ajuste à ton goût : tout reste modifiable.") },
-            { u ("Style et Sortie"),
-              u ("STYLE donne l'équilibre visé (graves, médiums, aigus), la densité de compression et la largeur stéréo.\n"
-                 "SORTIE fixe le volume final (LUFS) et le plafond de crête (dBTP). Streaming (-14) et YouTube (-13) sont fixes car ces plateformes baissent les morceaux trop forts. "
-                 "SoundCloud, Club, CD et Vinyle suivent les usages du style (ex. électro : SoundCloud -8, Club -7, CD -8).\n"
-                 "Changer l'un ou l'autre après l'Assistant recalcule tout instantanément, pistes comprises, sans nouvelle écoute.") },
-            { u ("Intensité"),
-              u ("Dose de correction appliquée par l'Assistant : 0 % = aucune, 100 % = correction complète. 70 à 85 % donne un résultat naturel.") },
+            { u ("Quick start"),
+              u ("1. Put MixPilot Track at the end of every track, and MixPilot Master at the end of the Master track.\n"
+                 "2. Pick the STYLE and the OUTPUT (where the song will be released).\n"
+                 "3. Start playback on the loudest part, then click ASSISTANT (30 to 40 s).\n"
+                 "4. Listen, compare with A/B, then adjust to taste: everything stays editable.") },
+            { u ("Style and Output"),
+              u ("STYLE sets the target balance (lows, mids, highs), the compression density and the stereo width.\n"
+                 "OUTPUT sets the final loudness (LUFS) and the peak ceiling (dBTP). Streaming (-14) and YouTube (-13) are fixed because these platforms turn loud songs down. "
+                 "SoundCloud, Club, CD and Vinyl follow the style's habits (e.g. electro: SoundCloud -8, Club -7, CD -8).\n"
+                 "Changing either one after the Assistant recalculates everything instantly, tracks included, without listening again.") },
+            { u ("Amount"),
+              u ("How much correction the Assistant applies: 0 % = none, 100 % = full correction. 70 to 85 % gives a natural result.") },
             { u ("Assistant"),
-              u ("Étape 1 : toutes les pistes reliées s'écoutent (8 s), reconnaissent leur instrument et se corrigent.\n"
-                 "Étape 2 : le Master écoute le mix obtenu et le compare à la cible (style ou référence).\n"
-                 "Étape 3 : il cale le volume final sur la sortie choisie, en plusieurs passes.\n"
-                 "Clique de nouveau pour arrêter. Relance-le après un gros changement dans le morceau.") },
-            { u ("A/B et Bypass"),
-              u ("A/B fait entendre le son d'origine AU MÊME VOLUME que le son traité : tu juges la qualité, pas le volume (un son plus fort paraît toujours meilleur).\n"
-                 "BYPASS coupe complètement le Master.") },
-            { u ("Spectre"),
-              u ("Gris : ce qui entre. Bleu : ce qui sort. Pointillés orange : la cible (style ou référence). Violet : la référence chargée. Vert : la correction d'EQ du Master.\n"
-                 "L'affichage est incliné pour qu'un mix équilibré paraisse à peu près plat.") },
+              u ("Step 1: every linked track listens (8 s), recognises its instrument and corrects itself.\n"
+                 "Step 2: the Master listens to the resulting mix and compares it with the target (style or reference).\n"
+                 "Step 3: it sets the final loudness for the chosen output, in several passes.\n"
+                 "Click again to stop. Run it again after a big change in the song.") },
+            { u ("A/B and Bypass"),
+              u ("A/B plays the original sound AT THE SAME LOUDNESS as the processed sound: you judge quality, not volume (louder always seems better).\n"
+                 "BYPASS turns the Master off completely.") },
+            { u ("Spectrum"),
+              u ("Grey: what comes in. Blue: what goes out. Orange dots: the target (style or reference). Purple: the loaded reference. Green: the Master EQ correction.\n"
+                 "The display is tilted so that a balanced mix looks roughly flat.\n"
+                 "Each EQ band has a point on the green curve: drag it up/down for gain, left/right for frequency (Shift = fine). "
+                 "Edited points turn orange. Double-click a point to return it to the Assistant's value, right-click to reset all bands.") },
+            { u ("Free EQ bands"),
+              u ("Double-click anywhere on the spectrum to add your own EQ band (up to 12), on top of the analysis. Each band has its colour and number.\n"
+                 "Drag a band: left/right = frequency, up/down = gain. Mouse wheel over a band = Q (width). Shift = fine. Double-click a band = gain back to 0. "
+                 "Alt-click or Delete = remove it. Right-click a band for its type (bell, shelves, low/high cut with slope, notch), channel (Stereo, Mid, Side, Left, Right), "
+                 "dynamic EQ, solo listening and more.\n"
+                 "Click a band to open its panel: power, note of the frequency, FREQ/GAIN/Q knobs, DYN (dynamic EQ: THRESH, RANGE, RATIO, ATTACK, RELEASE) and SOLO to hear only its zone.\n"
+                 "The white curve is the total EQ (analysis + your bands).") },
+            { u ("Analyzer"),
+              u ("Buttons at the top right of the spectrum: PRE (before processing), POST (after), BOTH, DELTA (what the processing changes, after minus before). "
+                 "FREEZE holds the current spectrum. PIANO shows a keyboard under the spectrum, with the note of the selected band lit up.") },
             { u ("Loudness"),
-              u ("LUFS INTÉGRÉ : volume moyen perçu depuis le dernier RESET (c'est la valeur que mesurent Spotify, YouTube…).\n"
-                 "Court terme : volume des 3 dernières secondes. True peak : la crête réelle, y compris entre les échantillons.\n"
-                 "Les deux pastilles deviennent vertes quand le volume et les crêtes respectent la sortie choisie.") },
-            { u ("Référence"),
-              u ("Glisse un morceau (WAV, AIFF, FLAC, MP3, M4A) sur le panneau RÉFÉRENCE, ou clique sur CHARGER.\n"
-                 "MixPilot mesure son équilibre spectral, son volume, ses crêtes, sa dynamique (LRA) et sa largeur stéréo.\n"
-                 "ÉCOUTER RÉF. remplace ta sortie par la référence pour comparer. Avec VOL. ÉGAL, elle est jouée au même volume que ton mix (comparaison honnête).\n"
-                 "Clique sur la forme d'onde pour te placer dans le morceau.") },
-            { u ("Cible"),
-              u ("STYLE : l'Assistant vise l'équilibre type du style choisi.\n"
-                 "RÉFÉRENCE : il vise l'équilibre spectral et la largeur stéréo de ta référence.\n"
-                 "VOL. RÉF. : vise aussi le volume de la référence au lieu de celui de la sortie. Les crêtes restent sous le plafond de la sortie.") },
-            { u ("Répartition Pistes ↔ Master"),
-              u ("Quand le mix s'écarte de la cible (par exemple trop de bas-médiums), il y a deux façons de corriger :\n"
-                 "• côté PISTES : les pistes responsables de ces fréquences se corrigent elles-mêmes, en proportion de ce qu'elles apportent (son plus naturel, chaque piste garde sa place) ;\n"
-                 "• côté MASTER : l'EQ du Master corrige le mix entier d'un bloc (plus simple, plus global).\n"
-                 "Le curseur fixe la part de chacun. Au milieu, c'est moitié-moitié. Sans piste reliée, le Master corrige tout.\n"
-                 "Les pistes affichent leur part en violet dans leur carte EQ.") },
-            { u ("Équilibre"),
-              u ("10 bandes d'octave réglées par l'Assistant pour rapprocher le mix de la cible, plus AIR (aigus extrêmes, utile pour le vinyle). Double-clic : retour à 0.\n"
-                 "EQ DYNAMIQUE (2 bandes) : la bande ne corrige que lorsque sa zone dépasse le SEUIL, jusqu'au GAIN MAX. Idéal pour calmer une résonance, des sifflantes ou une basse qui gonfle par moments.\n"
-                 "ZONE : Stéréo (tout), Centre (voix, kick, basse) ou Côtés (réverbes, guitares larges).") },
-            { u ("Dynamique"),
-              u ("Compression en 4 bandes (graves, bas-médiums, hauts-médiums, aigus). GLUE règle la quantité globale, chaque bande s'affine ensuite.\n"
-                 "SÉPARATIONS : fréquences qui séparent les 4 bandes. SEUIL : décale le point où la bande commence à compresser. FORCE : plus ou moins de compression que l'automatique.\n"
-                 "ATTAQUE / RELÂCHE : vitesse de la compression. MÉLANGE : 100 % = compression pleine, moins = compression parallèle (garde le punch).\n"
-                 "La compression anticipe de 3 ms : les attaques sont maîtrisées sans être écrasées.") },
-            { u ("Stéréo"),
-              u ("LARGEUR : élargit ou resserre toute la stéréo (100 % = inchangé). GRAVES / MÉDIUMS / AIGUS : largeur de chaque zone (séparations à 250 Hz et 4 kHz).\n"
-                 "BASSES MONO : met en mono tout ce qui est sous la fréquence choisie. Indispensable en club et pour le vinyle.") },
-            { u ("Caractère"),
-              u ("CHALEUR : quantité de saturation. TYPE : Douce (tanh), Bande (arrondi progressif), Lampe (harmoniques paires, plus chaud).\n"
-                 "GRAVES / MÉDIUMS / AIGUS : saturation de chaque zone (100 % = comme la Chaleur).\n"
-                 "QUALITÉ : suréchantillonnage de la saturation et du clip. Haute (x8) = le plus propre, mais plus gourmand ; Éco (x2) pour les ordinateurs modestes.") },
-            { u ("Volume final"),
-              u ("PUSH : gain envoyé dans le limiteur, c'est lui qui fait monter le volume.\n"
-                 "CLIP : écrêtage doux des pointes très brèves avant le limiteur : plus de volume sans pompage. Trop haut, le son durcit.\n"
-                 "PLAFOND : crête maximale autorisée (true peak). RELÂCHEMENT : vitesse de récupération du limiteur.\n"
-                 "MODE : Transparent (neutre), Punch (attaques plus franches, relâche plus rapide), Chaud (relâche plus lente, un peu de saturation).\n"
-                 "RELÂCHE AUTO : rapide après une crête isolée, lente quand le limiteur travaille en continu (moins de pompage).\n"
-                 "DITHER : à activer seulement pour exporter en 16 ou 24 bits, en désactivant le dither de ton logiciel.") },
-            { u ("Affichage"),
-              u ("VISUALISATION : Histo, Histo 3D, Grains (sable sur une membrane), Oscilloscope ou Onde de choc. Plus la zone travaille, plus ça bouge.\n"
-                 "COULEURS : 5 palettes néon. Le choix est commun à MixPilot Master et MixPilot Track.") },
-            { u ("Révision du mix"),
-              u ("Le bouton RÉVISION DU MIX (panneau Pistes reliées) fait le bilan complet, mis à jour en direct pendant la lecture :\n"
-                 "• MIX GLOBAL : volume final, crêtes, équilibre par rapport à la cible, stéréo et phase, compression, marge.\n"
-                 "• PISTES : pour chacune, son gain, sa saturation éventuelle, sa détection, la place qu'elle laisse aux autres, la correction demandée par le Master.\n"
-                 "• CONFLITS : les pistes qui se disputent les mêmes fréquences (kick/basse, voix/instru…) et si c'est déjà réglé. Pour un mashup, vérifie aussi que la voix passe au-dessus de l'instru.\n"
-                 "Vert = OK, bleu = info, orange = à vérifier, rouge = problème. La note sur 100 résume le tout.") },
-            { u ("Pistes reliées"),
-              u ("Liste des MixPilot Track présents dans le projet, avec leur instrument et le gain qu'ils appliquent. Pastille verte = piste analysée et corrigée.") },
-            { u ("Conseils"),
-              u ("La barre CONSEIL analyse la situation en continu (volume, crêtes, kick/basse, référence…) et propose quoi faire. Clique dessus pour passer au conseil suivant.") },
-            { u ("Bonnes pratiques"),
-              u ("Garde de la marge : le mix qui arrive au Master ne doit pas dépasser 0 dBFS.\n"
-                 "Juge toujours avec A/B à volume égal. Fais des pauses : l'oreille s'habitue.\n"
-                 "Vérifie sur plusieurs systèmes (casque, enceintes, téléphone).") },
+              u ("INTEGRATED LUFS: average perceived loudness since the last RESET (the value Spotify, YouTube… measure).\n"
+                 "Short term: loudness of the last 3 seconds. True peak: the real peak, including between samples.\n"
+                 "Both dots turn green when loudness and peaks meet the chosen output.") },
+            { u ("Reference"),
+              u ("Drop a song (WAV, AIFF, FLAC, MP3, M4A) on the REFERENCE panel, or click LOAD.\n"
+                 "MixPilot measures its spectral balance, loudness, peaks, dynamics (LRA) and stereo width.\n"
+                 "LISTEN REF replaces your output with the reference for comparison. With MATCH, it plays at the same loudness as your mix (a fair comparison).\n"
+                 "Click the waveform to jump to a position in the song.") },
+            { u ("Target"),
+              u ("STYLE: the Assistant aims for the typical balance of the chosen style.\n"
+                 "REFERENCE: it aims for the spectral balance and stereo width of your reference.\n"
+                 "REF LVL: also aims for the reference's loudness instead of the output's. Peaks stay under the output ceiling.") },
+            { u ("Split Tracks ↔ Master"),
+              u ("When the mix drifts from the target (for example too much low-mids), there are two ways to correct it:\n"
+                 "• TRACKS side: the tracks responsible for those frequencies correct themselves, in proportion to what they contribute (more natural, every track keeps its place);\n"
+                 "• MASTER side: the Master EQ corrects the whole mix at once (simpler, more global).\n"
+                 "The slider sets each side's share. In the middle it's half and half. With no linked track, the Master corrects everything.\n"
+                 "Tracks show their share in purple in their EQ card.") },
+            { u ("EQ"),
+              u ("10 octave bands set by the Assistant to bring the mix closer to the target, plus AIR (extreme highs above 10 kHz: up for more air, down to soften, useful for vinyl). Double-click: back to 0.\n"
+                 "You can also drag the points directly on the spectrum, which moves these sliders and lets you shift each band's frequency.") },
+            { u ("Dynamics"),
+              u ("GLUE: gentle 3-band compression that holds the mix together. Higher = denser, but less punch. GR = current gain reduction.\n"
+                 "WARMTH: light saturation that adds density and roundness.") },
+            { u ("Image"),
+              u ("WIDTH: widens or narrows the stereo image (100 % = unchanged).\n"
+                 "MONO BASS: makes everything below the chosen frequency mono. Essential for clubs and vinyl.") },
+            { u ("Maximizer"),
+              u ("PUSH: gain sent into the limiter; this is what raises the loudness.\n"
+                 "CLIP: soft clipping of very short peaks before the limiter (an electro mastering technique): more loudness without pumping. Too high and the sound gets harsh.\n"
+                 "CEILING: maximum allowed peak (true peak, measured between samples).\n"
+                 "RELEASE: how fast the limiter recovers. Short = louder but more aggressive.") },
+            { u ("Mix review"),
+              u ("The MIX REVIEW button (Linked tracks panel) gives a full report, updated live during playback:\n"
+                 "• OVERALL MIX: final loudness, peaks, balance vs target, stereo and phase, compression, headroom.\n"
+                 "• TRACKS: for each one, its gain, any clipping, its detection, the room it makes for others, the correction requested by the Master.\n"
+                 "• CONFLICTS: tracks fighting over the same frequencies (kick/bass, vocal/instrumental…) and whether it's already handled. For a mashup, it also checks that the vocal sits above the instrumental.\n"
+                 "Green = OK, blue = info, orange = check, red = problem. The score out of 100 sums it all up.") },
+            { u ("Linked tracks"),
+              u ("List of the MixPilot Track instances in the project, with their instrument and the gain they apply. Green dot = track analysed and corrected.") },
+            { u ("Tips"),
+              u ("The TIP bar analyses the situation continuously (loudness, peaks, kick/bass, reference…) and suggests what to do. Click it to see the next tip.") },
+            { u ("Good practice"),
+              u ("Keep headroom: the mix reaching the Master should not exceed 0 dBFS.\n"
+                 "Always judge with A/B at equal loudness. Take breaks: your ears get used to the sound.\n"
+                 "Check on several systems (headphones, speakers, phone).") },
         };
     }
 }
@@ -110,7 +110,7 @@ void RefWaveform::paint (Graphics& g)
         g.setColour (col::purple.withAlpha (0.25f));
         g.fillRoundedRectangle (r.withWidth (r.getWidth() * proc.getReferenceProgress()), 4.0f);
         g.setColour (col::text); g.setFont (font (11.0f, true));
-        g.drawText (u ("Analyse de la référence… ") + String (roundToInt (proc.getReferenceProgress() * 100)) + " %", r, Justification::centred);
+        g.drawText (u ("Analysing reference… ") + String (roundToInt (proc.getReferenceProgress() * 100)) + " %", r, Justification::centred);
     }
     else if (ref != nullptr && ! ref->overview.empty())
     {
@@ -130,7 +130,7 @@ void RefWaveform::paint (Graphics& g)
     else
     {
         g.setColour (col::textDim); g.setFont (font (11.5f));
-        g.drawText (u ("Glisse un morceau de référence ici (WAV, AIFF, FLAC, MP3, M4A)"), r, Justification::centred);
+        g.drawText (u ("Drop a reference song here (WAV, AIFF, FLAC, MP3, M4A)"), r, Justification::centred);
     }
 
     if (dragHover)
@@ -140,48 +140,39 @@ void RefWaveform::paint (Graphics& g)
 }
 
 //==============================================================================
-MasterEditor::MasterEditor (MasterProcessor& p) : AudioProcessorEditor (&p), proc (p)
+MasterView::MasterView (MasterProcessor& p) : proc (p)
 {
-    applyPalette (uiSettings().getIntValue ("palette", 0));
-    look.refresh();
     setLookAndFeel (&look);
     auto& vts = proc.apvts;
 
-    for (auto* z : { &statusZone, &loudZone, &tracksZone }) addAndMakeVisible (z);
-    statusZone.setTooltip (u ("État de l'Assistant et cible de la sortie choisie (volume en LUFS et plafond de crête en dBTP)."));
-    loudZone.setTooltip (u ("Mesures de volume de ta sortie. LUFS intégré = volume moyen perçu depuis le dernier RESET. Les pastilles vertes indiquent que la sortie est conforme."));
-    tracksZone.setTooltip (u ("Les pistes équipées de MixPilot Track. Pastille verte = analysée et corrigée. À droite : le gain appliqué à la piste."));
-    refInfoZone.setTooltip (u ("Infos de la référence : volume intégré (LUFS), crête (dBTP), plage dynamique (LRA) et durée."));
-    corrZone.setTooltip (u ("Choisis ce que vise l'Assistant (style ou référence) et qui corrige le mix (les pistes, le Master, ou les deux)."));
+    for (auto* z : { &statusZone, &loudZone, &tracksZone, &refInfoZone, &corrZone }) addAndMakeVisible (z);
+    statusZone.setTooltip (u ("Assistant status and the chosen output's target (loudness in LUFS and peak ceiling in dBTP)."));
+    loudZone.setTooltip (u ("Loudness readings of your output. Integrated LUFS = average perceived loudness since the last RESET. Green dots mean the output is compliant."));
+    tracksZone.setTooltip (u ("Tracks with MixPilot Track on them. Green dot = analysed and corrected. Right: the gain applied to the track."));
+    refInfoZone.setTooltip (u ("Reference info: integrated loudness (LUFS), peak (dBTP), loudness range (LRA) and duration."));
+    corrZone.setTooltip (u ("Choose what the Assistant aims for (style or reference) and who corrects the mix (the tracks, the Master, or both)."));
 
     // --- En-tête -------------------------------------------------------------
     for (int i = 0; i < mp::NumGenres; ++i)  genreBox.addItem  (u (mp::genreProfile (i).name), i + 1);
     for (int i = 0; i < mp::NumOutputs; ++i) outputBox.addItem (u (mp::outputProfile (i).name), i + 1);
     addAndMakeVisible (genreBox); addAndMakeVisible (outputBox);
-    comboAtt.push_back (std::make_unique<CA> (vts, "genre",  genreBox));
-    comboAtt.push_back (std::make_unique<CA> (vts, "output", outputBox));
-    genreBox.setTooltip (u ("Style musical : définit l'équilibre visé, la densité de compression et la largeur. Les pistes reliées suivent ce choix."));
-    outputBox.setTooltip (u ("Où sera diffusé le morceau : fixe le volume final (LUFS) et le plafond de crête. Ex. Spotify -14 LUFS, club -8 LUFS."));
-
-    presetBox.setTextWhenNothingSelected ("Preset");
-    presetBox.addItemList ({ "Neutre", u ("Punch & Clarté"), "Chaleur analogique", u ("Large & aéré"), u ("Basses contrôlées"), "Voix en avant", u ("Douceur acoustique") }, 1);
-    presetBox.setTooltip (u ("Point de départ pour les réglages fins (dynamique, stéréo, caractère, limiteur). L'Assistant garde la main sur l'équilibre et le volume."));
-    presetBox.onChange = [this] { if (presetBox.getSelectedItemIndex() >= 0) applyPreset (presetBox.getSelectedItemIndex()); };
-    addAndMakeVisible (presetBox);
+    genreAtt  = std::make_unique<CA> (vts, "genre",  genreBox);
+    outputAtt = std::make_unique<CA> (vts, "output", outputBox);
+    genreBox.setTooltip (u ("Music style: sets the target balance, compression density and width. Linked tracks follow this choice."));
+    outputBox.setTooltip (u ("Where the song will be released: sets the final loudness (LUFS) and the peak ceiling. E.g. Spotify -14 LUFS, club -8 LUFS."));
 
     amountSlider.setSliderStyle (Slider::LinearHorizontal);
     amountSlider.setTextBoxStyle (Slider::TextBoxRight, false, 44, 18);
+    amountSlider.setColour (Slider::trackColourId, col::accent);
     amountSlider.setColour (Slider::backgroundColourId, col::border);
     amountSlider.setColour (Slider::thumbColourId, col::text);
     amountSlider.setColour (Slider::textBoxOutlineColourId, Colours::transparentBlack);
-    setRole (amountSlider, 0);
-    amountSlider.setTooltip (u ("Dose de correction de l'Assistant : 0 % = aucune, 100 % = complète. 70 à 85 % sonne naturel."));
+    amountSlider.setTooltip (u ("How much the Assistant corrects: 0 % = none, 100 % = full. 70 to 85 % sounds natural."));
     addAndMakeVisible (amountSlider);
     sliderAtt.push_back (std::make_unique<SA> (vts, "amount", amountSlider));
 
-    assistantBtn.setClickingTogglesState (false);
-    setRole (assistantBtn, 0);
-    assistantBtn.setTooltip (u ("Lance l'analyse complète (30 à 40 s) pendant le passage le plus fort : les pistes se corrigent, puis le Master cale l'équilibre et le volume."));
+    assistantBtn.setColour (TextButton::buttonColourId, col::accent);
+    assistantBtn.setTooltip (u ("Runs the full analysis (30 to 40 s) during the loudest part: the tracks correct themselves, then the Master sets the balance and loudness."));
     assistantBtn.onClick = [this]
     {
         const auto ph = proc.getPhase();
@@ -190,13 +181,15 @@ MasterEditor::MasterEditor (MasterProcessor& p) : AudioProcessorEditor (&p), pro
     };
     addAndMakeVisible (assistantBtn);
 
-    stylePower (compareBtn); setRole (compareBtn, 5);
-    compareBtn.setTooltip (u ("A/B : écoute le son d'origine au même volume que le son traité, pour juger honnêtement."));
+    stylePower (compareBtn);
+    compareBtn.setColour (TextButton::buttonOnColourId, col::warn);
+    compareBtn.setTooltip (u ("A/B: hear the original sound at the same loudness as the processed sound, for a fair judgement."));
     compareBtn.onClick = [this] { proc.setCompare (compareBtn.getToggleState()); };
     addAndMakeVisible (compareBtn);
 
-    stylePower (bypassBtn); setRole (bypassBtn, 6);
-    bypassBtn.setTooltip (u ("Coupe tout le traitement du Master."));
+    stylePower (bypassBtn);
+    bypassBtn.setColour (TextButton::buttonOnColourId, col::bad);
+    bypassBtn.setTooltip (u ("Turns off all Master processing."));
     addAndMakeVisible (bypassBtn);
     buttonAtt.push_back (std::make_unique<BA> (vts, "bypass", bypassBtn));
 
@@ -204,274 +197,191 @@ MasterEditor::MasterEditor (MasterProcessor& p) : AudioProcessorEditor (&p), pro
     helpBtn.onClick = [this] { help->setVisible (true); help->toFront (true); };
     addAndMakeVisible (helpBtn);
 
-    resetLufsBtn.setTooltip (u ("Remet à zéro la mesure du volume intégré (pour mesurer un nouveau passage)."));
+    resetLufsBtn.setTooltip (u ("Resets the integrated loudness reading (to measure a new section)."));
     resetLufsBtn.onClick = [this] { proc.outMeter.resetIntegrated(); };
     addAndMakeVisible (resetLufsBtn);
+
     addAndMakeVisible (tipsBar);
 
-    // libellés accentués (les littéraux du .h ne sont pas lus en UTF-8)
-    imageOn.setButtonText (u ("STÉRÉO ACTIVE")); autoRel.setButtonText (u ("RELÂCHE AUTO"));
+    // --- Référence -----------------------------------------------------------
+    loadRefBtn.setButtonText ("LOAD");
+    loadRefBtn.setTooltip (u ("Pick a reference song (WAV, AIFF, FLAC, MP3, M4A). You can also drop it on the waveform."));
+    loadRefBtn.onClick = [this] { chooseReferenceFile(); };
+    clearRefBtn.setTooltip (u ("Removes the reference."));
+    clearRefBtn.onClick = [this] { proc.clearReference(); };
+    listenRefBtn.setButtonText (u ("LISTEN REF"));
+    stylePower (listenRefBtn);
+    listenRefBtn.setColour (TextButton::buttonOnColourId, col::purple.darker (0.3f));
+    listenRefBtn.setTooltip (u ("Replaces your output with the reference for comparison. Click again to return to your mix."));
+    listenRefBtn.onClick = [this] { proc.setReferenceListening (listenRefBtn.getToggleState()); };
+    matchRefBtn.setButtonText (u ("MATCH"));
+    stylePower (matchRefBtn);
+    matchRefBtn.setColour (TextButton::buttonOnColourId, col::purple.darker (0.3f));
+    matchRefBtn.setToggleState (proc.isReferenceMatched(), dontSendNotification);
+    matchRefBtn.setTooltip (u ("Plays the reference at the same loudness as your mix: you compare the sound, not the volume."));
+    matchRefBtn.onClick = [this] { proc.setReferenceMatch (matchRefBtn.getToggleState()); };
+    waveform.setTooltip (u ("Reference waveform. Click to jump to a position. Drop a file here to load another one."));
+    for (auto* c : std::initializer_list<Component*> { &loadRefBtn, &clearRefBtn, &listenRefBtn, &matchRefBtn, &waveform }) addAndMakeVisible (c);
 
-    // --- Rail de modules + affichage ---------------------------------------
-    const char* railNames[] = { "Équilibre", "Dynamique", "Stéréo", "Caractère", "Volume final", "Référence" };
-    const int railRoles[] = { 1, 2, 3, 4, 8, 7 };
-    for (int i = 0; i < NumPages; ++i)
+    // --- Cible et répartition -------------------------------------------------
+    targetBox.addItem ("Style", 1);
+    targetBox.addItem ("Reference", 2);
+    targetBox.setTooltip (u ("What the Assistant aims for: the typical balance of the STYLE, or that of your REFERENCE (spectrum and width)."));
+    addAndMakeVisible (targetBox);
+    targetAtt = std::make_unique<CA> (vts, "target", targetBox);
+
+    refLevelBtn.setButtonText (u ("REF LVL"));
+    stylePower (refLevelBtn);
+    refLevelBtn.setColour (TextButton::buttonOnColourId, col::purple.darker (0.3f));
+    refLevelBtn.setTooltip (u ("Also aims for the reference's loudness (instead of the output's). Peaks stay under the output ceiling."));
+    addAndMakeVisible (refLevelBtn);
+    buttonAtt.push_back (std::make_unique<BA> (vts, "refLevel", refLevelBtn));
+
+    shareSlider.setSliderStyle (Slider::LinearHorizontal);
+    shareSlider.setTextBoxStyle (Slider::NoTextBox, false, 0, 0);
+    shareSlider.setColour (Slider::trackColourId, col::purple.withAlpha (0.6f));
+    shareSlider.setColour (Slider::backgroundColourId, col::accent.withAlpha (0.6f));
+    shareSlider.setColour (Slider::thumbColourId, col::text);
+    shareSlider.setPopupDisplayEnabled (true, true, this);
+    shareSlider.setTooltip (u ("SPLIT: who corrects the mix balance. Left: the responsible tracks correct themselves (more natural). Right: the Master EQ corrects everything at once. Middle: half and half."));
+    addAndMakeVisible (shareSlider);
+    sliderAtt.push_back (std::make_unique<SA> (vts, "masterShare", shareSlider));
+    shareSlider.setDoubleClickReturnValue (true, 0.5);
+
+    // --- Modules -------------------------------------------------------------
+    struct P { TextButton* b; const char* id; const char* tip; };
+    P powers[] = {
+        { &eqOn,    "eqOn",    "Turns the Master EQ on/off. The sliders are set by the Assistant and stay editable." },
+        { &dynOn,   "dynOn",   "Turns multiband compression (Glue) and saturation (Warmth) on/off." },
+        { &imageOn, "imageOn", "Turns stereo processing (Width and Mono bass) on/off." },
+        { &maxOn,   "maxOn",   "Turns the maximizer (Push + true peak limiter) on/off. When off, loudness is no longer matched to the output." } };
+    for (auto& pw : powers)
     {
-        rail[i].setButtonText (u (railNames[i]));
-        rail[i].getProperties().set ("rail", true);
-        setRole (rail[i], railRoles[i]);
-        rail[i].setRadioGroupId (77);
-        rail[i].setClickingTogglesState (true);
-        rail[i].onClick = [this, i] { showPage (i); };
-        addAndMakeVisible (rail[i]);
+        stylePower (*pw.b);
+        pw.b->setTooltip (u (pw.tip));
+        addAndMakeVisible (*pw.b);
+        buttonAtt.push_back (std::make_unique<BA> (vts, pw.id, *pw.b));
     }
-    vizBox.addItemList (DynViz::modeNames(), 1);
-    vizBox.setTooltip (u ("Visualisation de la dynamique : Histo, Histo 3D, Grains, Oscilloscope ou Onde de choc."));
-    vizBox.onChange = [this] { const int m = vizBox.getSelectedItemIndex(); for (auto* v : { &dynViz, &imgViz, &charViz, &maxViz }) v->mode = m; uiSettings().setValue ("viz", m); };
-    for (int i = 0; i < numPalettes; ++i) paletteBox.addItem (u (palette (i).name), i + 1);
-    paletteBox.setTooltip (u ("Couleurs de l'interface (commun à Master et Track)."));
-    paletteBox.onChange = [this] { setPalette (paletteBox.getSelectedItemIndex()); };
-    addAndMakeVisible (vizBox); addAndMakeVisible (paletteBox);
 
-    // --- Page Équilibre -------------------------------------------------------
-    spectrum.fftSize = mp::SpectrumAnalyzer::fftSize;
-    spectrum.eqCurve = [this] (float f) { return proc.eqResponseDb (f); };
-    spectrum.showTarget = true;
-    spectrum.caption = u ("ENTRÉE (gris) · SORTIE · CIBLE (pointillés) · RÉFÉRENCE (violet) · CORRECTION + EQ DYNAMIQUE (vert)");
-    spectrum.setTooltip (u ("Spectre du mix. Gris = entrée, couleur = sortie, pointillés = cible visée, violet = référence, vert = correction d'EQ (statique + dynamique)."));
-    addAndMakeVisible (spectrum); pageComps[PEq].push_back (&spectrum);
-    addToggle (eqOn, "eqOn", u ("Active/désactive l'EQ du Master (statique et dynamique)."), 1, PEq);
     for (int i = 0; i <= mp::kBands; ++i)
     {
         auto& s = eqSliders[i];
         s.setSliderStyle (Slider::LinearVertical);
         s.setTextBoxStyle (Slider::NoTextBox, false, 0, 0);
-        setRole (s, i == mp::kBands ? 5 : 1);
+        s.setColour (Slider::trackColourId, i == mp::kBands ? col::warn : col::accent2);
         s.setPopupDisplayEnabled (true, true, this);
-        s.setTooltip (i == mp::kBands ? u ("AIR : adoucit les aigus extrêmes (au-dessus de 12 kHz). Utile pour le vinyle ou un mix agressif.")
-                                      : u ("Bande ") + eqLabels[i] + u (" Hz. Monte (+) ou baisse (−) cette zone de fréquences sur tout le mix. Double-clic : 0 dB."));
-        addAndMakeVisible (s); pageComps[PEq].push_back (&s);
+        s.setTooltip (i == mp::kBands ? u ("AIR: shelf on the extreme highs (above 10 kHz). Up = more air and sparkle, down = softer (useful for vinyl or a harsh mix).")
+                                      : u ("Band ") + eqLabels[i] + u (" Hz. Boost (+) or cut (−) this frequency range on the whole mix. Double-click: 0 dB."));
+        addAndMakeVisible (s);
         sliderAtt.push_back (std::make_unique<SA> (vts, i < mp::kBands ? "eq" + String (i) : String ("highTame"), s));
         s.setDoubleClickReturnValue (true, 0.0);
     }
-    for (int k = 0; k < 2; ++k)
+
+    addKnob (glue,     "glue",     u ("GLUE: gentle 3-band compression that holds the mix together. Higher = denser, but less punch."));
+    addKnob (warmth,   "warmth",   u ("WARMTH: light saturation that adds density and roundness. Too high and the sound can get dull."), col::warn);
+    addKnob (width,    "width",    u ("WIDTH: widens (> 100 %) or narrows (< 100 %) the stereo image. The low end stays stable."), col::accent2);
+    addKnob (monoBass, "monoBass", u ("MONO BASS: makes everything below this frequency mono. Recommended for club (120 Hz) and vinyl (150 Hz)."), col::accent2);
+    addKnob (push,     "push",     u ("PUSH: gain sent into the limiter. This is what raises the final loudness (set automatically by the Assistant)."));
+    addKnob (clipKnob, "clip",     u ("CLIP: rounds off very short peaks (kick and snare attacks) before the limiter. More loudness without pumping; too high and the sound can get harsh. Electro: 60 to 80 %."), col::warn);
+    addKnob (ceiling,  "ceiling",  u ("CEILING: maximum peak (true peak). -1 dBTP for streaming, -0.3 dBTP for club/CD."), col::bad);
+    addKnob (release,  "release",  u ("RELEASE: how fast the limiter recovers. Short = louder but more aggressive; long = smoother."));
+
+    // --- Spectre -------------------------------------------------------------
+    spectrum.fftSize = mp::SpectrumAnalyzer::fftSize;
+    spectrum.eqCurve = [this] (float f) { return proc.eqResponseDb (f); };
+    spectrum.showTarget = true;
+    spectrum.caption = u ("INPUT (grey) · OUTPUT (blue) · TARGET (dotted) · REFERENCE (purple) · CORRECTION (green)");
+    spectrum.setTooltip (u ("Mix spectrum. Grey = input, blue = output, dotted = target, purple = reference, green = Master EQ correction. "
+                            "Drag the EQ points to adjust them (Shift = fine, double-click = back to the Assistant). "
+                            "Double-click an empty spot to add your own EQ band, right-click for more."));
+
+    // Points d'EQ éditables : ce sont les mêmes paramètres que les curseurs de la section EQ
+    spectrum.pointMinDb = -6.0f;
+    spectrum.pointMaxDb = 6.0f;
+    spectrum.eqPoints = [this]
     {
-        const String id = "deq" + String (k);
-        deqOn[k].setButtonText (u ("DYN ") + String (k + 1));
-        addToggle (deqOn[k], (id + "On").toRawUTF8(), u ("Active la bande d'EQ dynamique ") + String (k + 1) + ".", 2, PEq);
-        addKnob (deqFreq[k], (id + "Freq").toRawUTF8(), u ("FRÉQ."), u ("Centre de la bande dynamique."), 2, PEq);
-        addKnob (deqGain[k], (id + "Gain").toRawUTF8(), "GAIN MAX", u ("Correction maximale, atteinte quand la zone dépasse le seuil de 6 dB. Négatif = calmer, positif = faire ressortir."), 2, PEq);
-        addKnob (deqThr[k],  (id + "Thr").toRawUTF8(),  "SEUIL", u ("Niveau de la zone à partir duquel la bande commence à corriger."), 2, PEq);
-        addKnob (deqQ[k],    (id + "Q").toRawUTF8(),    "LARGEUR", u ("Largeur de la bande : petit = large, grand = très précis (résonance)."), 2, PEq);
-        addChoice (deqZone[k], (id + "Zone").toRawUTF8(), "ZONE", u ("Stéréo = tout le signal, Centre = ce qui est au milieu (voix, kick, basse), Côtés = ce qui est sur les côtés."), PEq);
-    }
-
-    // --- Page Dynamique -------------------------------------------------------
-    dynViz.setChannels ({ "GRAVES", u ("BAS-MÉDIUMS"), u ("HAUTS-MÉDIUMS"), "AIGUS" }, { 1, 2, 3, 4 });
-    dynViz.setTooltip (u ("Réduction de gain de chaque bande, en direct. Plus la bande compresse, plus ça bouge."));
-    addAndMakeVisible (dynViz); pageComps[PDyn].push_back (&dynViz);
-    addToggle (dynOn, "dynOn", u ("Active/désactive la compression 4 bandes."), 2, PDyn);
-    addKnob (glue,   "glue",   "GLUE", u ("Quantité globale de compression : soude le mix. Plus haut = plus dense, mais moins de punch."), 2, PDyn);
-    addKnob (dynMix, "dynMix", u ("MÉLANGE"), u ("100 % = compression pleine. En dessous, le son d'origine est mélangé (compression parallèle) : plus de punch."), 2, PDyn);
-    for (int k = 0; k < 3; ++k)
-        addKnob (xover[k], ("xover" + String (k + 1)).toRawUTF8(), k == 0 ? u ("SÉP. 1") : (k == 1 ? u ("SÉP. 2") : u ("SÉP. 3")),
-                 u ("Fréquence qui sépare deux bandes de compression."), k + 1, PDyn);
-    const char* bn[] = { "GRAVES", "BAS-MÉD.", "HAUTS-MÉD.", "AIGUS" };
-    for (int b = 0; b < 4; ++b)
+        std::vector<SpectrumView::EqPoint> pts;
+        if (proc.apvts.getRawParameterValue ("eqOn")->load() < 0.5f || proc.apvts.getRawParameterValue ("bypass")->load() > 0.5f) return pts;
+        for (int b = 0; b < mp::kBands; ++b)
+        {
+            const float gain = proc.getBandGainDb (b);
+            const bool edited = std::abs (gain - proc.getAnalysisBandGainDb (b)) > 0.05f
+                             || std::abs (proc.apvts.getRawParameterValue ("eqShift" + String (b))->load()) > 0.005f;
+            pts.push_back ({ proc.getBandFreq (b), gain, edited });
+        }
+        return pts;
+    };
+    auto setParam = [this] (const String& id, float v)
     {
-        bandBtn[b].setButtonText (u (bn[b]));
-        bandBtn[b].setRadioGroupId (78); bandBtn[b].setClickingTogglesState (true); setRole (bandBtn[b], b + 1);
-        bandBtn[b].setTooltip (u ("Choisis la bande à régler finement."));
-        bandBtn[b].onClick = [this, b] { selectBand (b); };
-        addAndMakeVisible (bandBtn[b]); pageComps[PDyn].push_back (&bandBtn[b]);
-        const String sb (b);
-        addKnob (bandThr[b],   ("thr" + sb).toRawUTF8(),   "SEUIL",   u ("Décale le seuil de la bande : négatif = compresse plus tôt."), b + 1, PDyn);
-        addKnob (bandForce[b], ("force" + sb).toRawUTF8(), "FORCE",   u ("Plus (> 100 %) ou moins (< 100 %) de compression que l'automatique."), b + 1, PDyn);
-        addKnob (bandAtt[b],   ("att" + sb).toRawUTF8(),   "ATTAQUE", u ("Vitesse de réaction. Court = maîtrise les attaques ; long = laisse passer le punch."), b + 1, PDyn);
-        addKnob (bandRel[b],   ("rel" + sb).toRawUTF8(),   u ("RELÂCHE"), u ("Vitesse de retour. Court = plus vivant ; long = plus stable."), b + 1, PDyn);
-    }
+        if (auto* p = proc.apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v));
+    };
+    spectrum.onPointMoved = [setParam] (int b, float freq, float gainDb)
+    {
+        setParam ("eq" + String (b), gainDb);
+        setParam ("eqShift" + String (b), jlimit (-mp::kMaxBandShiftOct, mp::kMaxBandShiftOct, std::log2 (freq / mp::octaveEQFreq (b))));
+    };
+    spectrum.onPointGesture = [this] (int b, bool starting)
+    {
+        for (auto id : { "eq" + String (b), "eqShift" + String (b) })
+            if (auto* p = proc.apvts.getParameter (id)) { if (starting) p->beginChangeGesture(); else p->endChangeGesture(); }
+    };
+    spectrum.onPointReset = [this, setParam] (int b)
+    {
+        setParam ("eq" + String (b), proc.getAnalysisBandGainDb (b));
+        setParam ("eqShift" + String (b), 0.0f);
+    };
+    spectrum.onResetAll = [this, setParam]
+    {
+        for (int b = 0; b < mp::kBands; ++b) { setParam ("eq" + String (b), proc.getAnalysisBandGainDb (b)); setParam ("eqShift" + String (b), 0.0f); }
+    };
+    // EQ libre : bandes ajoutées par double-clic, panneau de la bande sélectionnée
+    spectrum.pro = &proc.proModel;
+    bandPanel = std::make_unique<BandPanel> (proc.apvts, proc.proModel);
+    spectrum.addChildComponent (*bandPanel);
+    spectrum.bandPanel = bandPanel.get();
+    spectrum.onSelectBand = [this] (int k) { bandPanel->showBand (k); };
+    bandPanel->onSelect   = [this] (int k) { spectrum.select (k); };
+    spectrum.anaMode = (int) proc.apvts.state.getProperty ("anaMode", (int) SpectrumView::AnaBoth);
+    spectrum.piano   = (bool) proc.apvts.state.getProperty ("piano", false);
+    spectrum.onViewChanged = [this]
+    {
+        proc.apvts.state.setProperty ("anaMode", spectrum.anaMode, nullptr);
+        proc.apvts.state.setProperty ("piano", spectrum.piano, nullptr);
+    };
+    addAndMakeVisible (spectrum);
 
-    // --- Page Stéréo ----------------------------------------------------------
-    imgViz.setChannels ({ "GRAVES", u ("MÉDIUMS"), "AIGUS" }, { 1, 2, 3 });
-    imgViz.setTooltip (u ("Largeur stéréo de chaque zone (le centre de l'échelle = inchangé)."));
-    addAndMakeVisible (imgViz); pageComps[PImg].push_back (&imgViz);
-    addToggle (imageOn, "imageOn", u ("Active/désactive le traitement stéréo."), 3, PImg);
-    addKnob (width,    "width",    "LARGEUR", u ("Élargit (> 100 %) ou resserre (< 100 %) toute la stéréo."), 3, PImg);
-    addKnob (monoBass, "monoBass", "BASSES MONO", u ("Met en mono tout ce qui est sous cette fréquence. Club : 120 Hz, vinyle : 150 Hz."), 3, PImg);
-    const char* wn[] = { "widthLow", "widthMid", "widthHigh" };
-    const char* wt[] = { "GRAVES", "MÉDIUMS", "AIGUS" };
-    for (int k = 0; k < 3; ++k) addKnob (widthBand[k], wn[k], u (wt[k]), u ("Largeur de cette zone (séparations à 250 Hz et 4 kHz)."), k + 1, PImg);
-
-    // --- Page Caractère -------------------------------------------------------
-    charViz.setChannels ({ "GRAVES", u ("MÉDIUMS"), "AIGUS" }, { 1, 2, 3 });
-    charViz.setTooltip (u ("Quantité de saturation de chaque zone."));
-    addAndMakeVisible (charViz); pageComps[PChar].push_back (&charViz);
-    addKnob (warmth, "warmth", "CHALEUR", u ("Quantité de saturation : densité et rondeur. Trop haut, le son peut devenir terne."), 4, PChar);
-    addChoice (satType, "satType", "TYPE", u ("Douce (neutre), Bande (arrondi progressif), Lampe (harmoniques paires, plus chaud)."), PChar);
-    const char* sn[] = { "satLow", "satMid", "satHigh" };
-    for (int k = 0; k < 3; ++k) addKnob (satBand[k], sn[k], u (wt[k]), u ("Saturation de cette zone (100 % = comme la Chaleur)."), k + 1, PChar);
-    addChoice (osQuality, "osQuality", u ("QUALITÉ"), u ("Suréchantillonnage de la saturation et du clip : Haute (x8) = le plus propre, Éco (x2) = plus léger pour l'ordinateur."), PChar);
-
-    // --- Page Volume final ----------------------------------------------------
-    maxViz.setChannels ({ "LIMITEUR", "VOLUME" }, { 8, 0 });
-    maxViz.setTooltip (u ("À gauche : réduction du limiteur. À droite : volume court terme par rapport à la cible."));
-    addAndMakeVisible (maxViz); pageComps[PMax].push_back (&maxViz);
-    addToggle (maxOn, "maxOn", u ("Active/désactive le volume final (Push + clip + limiteur true peak). Désactivé, le volume n'est plus calé sur la sortie."), 8, PMax);
-    addKnob (push,     "push",    "PUSH",     u ("Gain envoyé dans le limiteur : fait monter le volume final (réglé par l'Assistant)."), 8, PMax);
-    addKnob (clipKnob, "clip",    "CLIP",     u ("Arrondit les pointes très brèves avant le limiteur. Plus de volume sans pompage ; trop haut, le son durcit."), 5, PMax);
-    addKnob (ceiling,  "ceiling", "PLAFOND",  u ("Crête maximale (true peak). -1 dBTP pour le streaming, -0,3 dBTP pour club/CD."), 6, PMax);
-    addKnob (release,  "release", u ("RELÂCHEMENT"), u ("Vitesse de récupération du limiteur. Court = plus fort mais plus agressif."), 8, PMax);
-    addChoice (limMode, "limMode", "MODE", u ("Transparent (neutre), Punch (attaques franches), Chaud (plus rond)."), PMax);
-    addToggle (autoRel, "autoRel", u ("Relâchement automatique : rapide après une crête isolée, lent quand le limiteur travaille en continu."), 8, PMax);
-    addChoice (ditherBox, "dither", "DITHER", u ("Seulement pour un export en 16 ou 24 bits, avec le dither de ton logiciel désactivé."), PMax);
-    addToggle (noiseShape, "noiseShape", u ("Repousse le bruit du dither vers les aigus, où l'oreille l'entend moins."), 8, PMax);
-
-    // --- Page Référence -------------------------------------------------------
-    for (auto* z : { &refInfoZone, &corrZone }) { addAndMakeVisible (z); pageComps[PRef].push_back (z); }
-    loadRefBtn.setButtonText ("CHARGER");
-    loadRefBtn.setTooltip (u ("Choisis un morceau de référence (WAV, AIFF, FLAC, MP3, M4A). Tu peux aussi le glisser sur la forme d'onde."));
-    loadRefBtn.onClick = [this] { chooseReferenceFile(); };
-    clearRefBtn.setTooltip (u ("Retire la référence."));
-    clearRefBtn.onClick = [this] { proc.clearReference(); };
-    listenRefBtn.setButtonText (u ("ÉCOUTER RÉF."));
-    stylePower (listenRefBtn); setRole (listenRefBtn, 7);
-    listenRefBtn.setTooltip (u ("Remplace ta sortie par la référence pour comparer. Reclique pour revenir à ton mix."));
-    listenRefBtn.onClick = [this] { proc.setReferenceListening (listenRefBtn.getToggleState()); };
-    matchRefBtn.setButtonText (u ("VOL. ÉGAL"));
-    stylePower (matchRefBtn); setRole (matchRefBtn, 7);
-    matchRefBtn.setToggleState (proc.isReferenceMatched(), dontSendNotification);
-    matchRefBtn.setTooltip (u ("Joue la référence au même volume que ton mix : tu compares le son, pas le volume."));
-    matchRefBtn.onClick = [this] { proc.setReferenceMatch (matchRefBtn.getToggleState()); };
-    waveform.setTooltip (u ("Forme d'onde de la référence. Clique pour te placer. Glisse un fichier ici pour en charger un autre."));
-    targetBox.addItem ("Style", 1);
-    targetBox.addItem (u ("Référence"), 2);
-    targetBox.setTooltip (u ("Ce que vise l'Assistant : l'équilibre type du STYLE, ou celui de ta RÉFÉRENCE (spectre et largeur)."));
-    comboAtt.push_back (std::make_unique<CA> (vts, "target", targetBox));
-    refLevelBtn.setButtonText (u ("VOL. RÉF."));
-    stylePower (refLevelBtn); setRole (refLevelBtn, 7);
-    refLevelBtn.setTooltip (u ("Vise aussi le volume de la référence (au lieu de celui de la sortie). Les crêtes restent sous le plafond de la sortie."));
-    buttonAtt.push_back (std::make_unique<BA> (vts, "refLevel", refLevelBtn));
-    shareSlider.setSliderStyle (Slider::LinearHorizontal);
-    shareSlider.setTextBoxStyle (Slider::NoTextBox, false, 0, 0);
-    shareSlider.setColour (Slider::thumbColourId, col::text);
-    setRole (shareSlider, 7);
-    shareSlider.setPopupDisplayEnabled (true, true, this);
-    shareSlider.setTooltip (u ("RÉPARTITION : qui corrige l'équilibre du mix. À gauche, les pistes responsables se corrigent elles-mêmes (plus naturel). À droite, l'EQ du Master corrige tout d'un bloc. Au milieu : moitié-moitié."));
-    sliderAtt.push_back (std::make_unique<SA> (vts, "masterShare", shareSlider));
-    shareSlider.setDoubleClickReturnValue (true, 0.5);
-    for (auto* c : std::initializer_list<Component*> { &loadRefBtn, &clearRefBtn, &listenRefBtn, &matchRefBtn, &waveform, &targetBox, &refLevelBtn, &shareSlider })
-    { addAndMakeVisible (c); pageComps[PRef].push_back (c); }
-
-    help = std::make_unique<HelpOverlay> (u ("Guide de MixPilot Master"), masterHelp());
+    help = std::make_unique<HelpOverlay> (u ("MixPilot Master guide"), masterHelp());
     addChildComponent (*help);
 
-    reviewBtn.setButtonText (u ("RÉVISION DU MIX"));
-    setRole (reviewBtn, 0);
-    reviewBtn.setTooltip (u ("Bilan complet du mix : chaque piste (niveau, saturation, détection), les conflits entre pistes, et le mix global (volume, crêtes, équilibre, stéréo, compression), avec une note et quoi faire."));
+    reviewBtn.setButtonText (u ("MIX REVIEW"));
+    reviewBtn.setColour (TextButton::buttonColourId, col::accent.withAlpha (0.35f));
+    reviewBtn.setTooltip (u ("Full mix report: every track (level, clipping, detection), conflicts between tracks, and the overall mix (loudness, peaks, balance, stereo, compression), with a score and what to do."));
     reviewBtn.onClick = [this] { review->setReview (proc.buildReview()); review->setVisible (true); review->toFront (true); };
     addAndMakeVisible (reviewBtn);
     review = std::make_unique<ReviewOverlay>();
     addChildComponent (*review);
 
-    vizBox.setSelectedItemIndex (uiSettings().getIntValue ("viz", DynViz::Grains), sendNotification);
-    paletteBox.setSelectedItemIndex (uiSettings().getIntValue ("palette", 0), dontSendNotification);
-    setSize (1200, 780);
-    rail[PEq].setToggleState (true, dontSendNotification);
-    showPage (PEq);
-    selectBand (0);
+    setSize (1040, 864);
     startTimerHz (30);
 }
 
-MasterEditor::~MasterEditor()
+MasterView::~MasterView()
 {
     stopTimer();
     setLookAndFeel (nullptr);
 }
 
-void MasterEditor::addKnob (Slider& s, const char* id, const String& title, const String& tip, int role, int pg)
+void MasterView::addKnob (Slider& s, const char* id, const String& tip, Colour c)
 {
-    setupKnob (s, role);
+    setupKnob (s, c);
     s.setTooltip (tip);
     addAndMakeVisible (s);
-    pageComps[pg].push_back (&s);
-    titles.push_back ({ &s, title });
     sliderAtt.push_back (std::make_unique<SA> (proc.apvts, id, s));
 }
 
-void MasterEditor::addToggle (TextButton& b, const char* id, const String& tip, int role, int pg)
+void MasterView::chooseReferenceFile()
 {
-    stylePower (b); setRole (b, role);
-    b.setTooltip (tip);
-    addAndMakeVisible (b);
-    pageComps[pg].push_back (&b);
-    buttonAtt.push_back (std::make_unique<BA> (proc.apvts, id, b));
-}
-
-void MasterEditor::addChoice (ComboBox& c, const char* id, const String& title, const String& tip, int pg)
-{
-    if (auto* p = dynamic_cast<AudioParameterChoice*> (proc.apvts.getParameter (id))) c.addItemList (p->choices, 1);
-    c.setTooltip (tip);
-    addAndMakeVisible (c);
-    pageComps[pg].push_back (&c);
-    titles.push_back ({ &c, title });
-    comboAtt.push_back (std::make_unique<CA> (proc.apvts, id, c));
-}
-
-void MasterEditor::showPage (int p)
-{
-    page = p;
-    for (int i = 0; i < NumPages; ++i)
-        for (auto* c : pageComps[i]) c->setVisible (i == p);
-    if (p == PDyn) selectBand (band);
-    repaint();
-}
-
-void MasterEditor::selectBand (int b)
-{
-    band = b;
-    bandBtn[b].setToggleState (true, dontSendNotification);
-    for (int k = 0; k < 4; ++k)
-        for (auto* s : { &bandThr[k], &bandForce[k], &bandAtt[k], &bandRel[k] }) s->setVisible (page == PDyn && k == b);
-    repaint();
-}
-
-void MasterEditor::setPalette (int i)
-{
-    uiSettings().setValue ("palette", i);
-    applyPalette (i);
-    look.refresh();
-    sendLookAndFeelChange();
-    repaint();
-}
-
-// Presets maison : uniquement les réglages fins (l'Assistant garde l'équilibre et le volume)
-void MasterEditor::applyPreset (int idx)
-{
-    static const char* fine[] = { "xover1", "xover2", "xover3", "dynMix", "widthLow", "widthMid", "widthHigh", "satType", "satLow", "satMid", "satHigh",
-                                  "limMode", "autoRel", "deq0On", "deq0Freq", "deq0Gain", "deq0Thr", "deq0Q", "deq0Zone",
-                                  "deq1On", "deq1Freq", "deq1Gain", "deq1Thr", "deq1Q", "deq1Zone" };
-    auto set = [this] (const String& id, float v) { if (auto* p = proc.apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v)); };
-    for (auto* id : fine) if (auto* p = proc.apvts.getParameter (id)) p->setValueNotifyingHost (p->getDefaultValue());
-    for (int b = 0; b < 4; ++b)
-        for (auto* pre : { "thr", "force", "att", "rel" })
-            if (auto* p = proc.apvts.getParameter (pre + String (b))) p->setValueNotifyingHost (p->getDefaultValue());
-
-    switch (idx)
-    {
-        case 1: set ("limMode", 1); set ("force0", 1.3f); set ("att0", 25); set ("widthHigh", 1.15f); set ("satMid", 1.2f); break;           // Punch & Clarté
-        case 2: set ("satType", 2); set ("limMode", 2); set ("satHigh", 0.6f); set ("satLow", 1.3f); set ("autoRel", 1); break;            // Chaleur analogique
-        case 3: set ("widthMid", 1.15f); set ("widthHigh", 1.3f); set ("widthLow", 0.8f); break;                                           // Large & aéré
-        case 4: set ("force0", 1.6f); set ("att0", 15); set ("deq0On", 1); set ("deq0Freq", 90); set ("deq0Gain", -3); set ("deq0Zone", 1); break; // Basses contrôlées
-        case 5: set ("deq1On", 1); set ("deq1Freq", 6500); set ("deq1Gain", -3); set ("deq1Thr", -35); set ("deq1Q", 2.5f); set ("deq1Zone", 1);
-                set ("deq0On", 1); set ("deq0Freq", 300); set ("deq0Gain", -2); set ("deq0Zone", 2); break;                                // Voix en avant
-        case 6: set ("dynMix", 0.6f); set ("autoRel", 1); set ("satType", 1); set ("force3", 0.7f); break;                                 // Douceur acoustique
-        default: break;                                                                                                                       // Neutre
-    }
-}
-
-void MasterEditor::chooseReferenceFile()
-{
-    chooser = std::make_unique<FileChooser> (u ("Choisis un morceau de référence"), File::getSpecialLocation (File::userMusicDirectory),
+    chooser = std::make_unique<FileChooser> (u ("Choose a reference song"), File::getSpecialLocation (File::userMusicDirectory),
                                              "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.m4a;*.ogg");
     chooser->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles,
                           [this] (const FileChooser& fc)
@@ -481,14 +391,14 @@ void MasterEditor::chooseReferenceFile()
                           });
 }
 
-bool MasterEditor::isInterestedInFileDrag (const StringArray& files)
+bool MasterView::isInterestedInFileDrag (const StringArray& files)
 {
     for (auto& f : files)
         if (File (f).hasFileExtension ("wav;aif;aiff;flac;mp3;m4a;ogg")) return true;
     return false;
 }
 
-void MasterEditor::filesDropped (const StringArray& files, int, int)
+void MasterView::filesDropped (const StringArray& files, int, int)
 {
     waveform.dragHover = false;
     for (auto& f : files)
@@ -497,20 +407,16 @@ void MasterEditor::filesDropped (const StringArray& files, int, int)
 }
 
 //==============================================================================
-void MasterEditor::timerCallback()
+void MasterView::timerCallback()
 {
     auto ref = proc.getReference();
-    if (page == PEq)
-    {
-        spectrum.specIn  = proc.inAnalyzer.getDisplayDb();
-        spectrum.specOut = proc.outAnalyzer.getDisplayDb();
-        spectrum.sampleRate = proc.getCurrentSampleRate();
-        spectrum.showRef = ref != nullptr;
-        if (ref != nullptr) spectrum.refBands = ref->learn.bandsDb;
-        spectrum.target = proc.referenceIsTarget() ? ref->learn.bandsDb
-                                                   : mp::genreProfile ((int) proc.apvts.getRawParameterValue ("genre")->load()).masterCurve;
-        spectrum.repaint();
-    }
+    spectrum.setSpectra (proc.inAnalyzer.getDisplayDb(), proc.outAnalyzer.getDisplayDb());
+    spectrum.sampleRate = proc.getCurrentSampleRate();
+    spectrum.showRef = ref != nullptr;
+    if (ref != nullptr) spectrum.refBands = ref->learn.bandsDb;
+    spectrum.target = proc.referenceIsTarget() ? ref->learn.bandsDb
+                                               : mp::genreProfile ((int) proc.apvts.getRawParameterValue ("genre")->load()).masterCurve;
+    spectrum.repaint();
 
     shortTerm  = proc.outMeter.getShortTerm();
     integrated = proc.outMeter.getIntegrated();
@@ -523,100 +429,54 @@ void MasterEditor::timerCallback()
     tipsBar.setTips (proc.getTips());
     if (review->isVisible() && ++reviewTick % 15 == 0) review->setReview (proc.buildReview());   // mise à jour 2x/s
 
-    auto pv = [this] (const char* id) { return proc.apvts.getRawParameterValue (id)->load(); };
-    auto pct = [] (float v) { return String (roundToInt (v * 100)) + " %"; };
-    auto grTxt = [] (float gr) { return (gr >= 0.05f ? "-" : "") + String (gr, 1) + " dB"; };
-    if (page == PDyn)
-    {
-        for (int b = 0; b < 4; ++b) { const float gr = proc.bandGrDb[b].load(); dynViz.setValue (b, gr / 8.0f, grTxt (gr)); }
-        dynViz.tick();
-    }
-    if (page == PImg)
-    {
-        const float w = pv ("width");
-        const float wb[] = { pv ("widthLow"), pv ("widthMid"), pv ("widthHigh") };
-        for (int k = 0; k < 3; ++k) imgViz.setValue (k, w * wb[k] * 0.5f, pct (w * wb[k]));
-        imgViz.tick();
-    }
-    if (page == PChar)
-    {
-        const float wm = pv ("warmth");
-        const float sb[] = { pv ("satLow"), pv ("satMid"), pv ("satHigh") };
-        for (int k = 0; k < 3; ++k) charViz.setValue (k, wm * sb[k], pct (wm * sb[k]));
-        charViz.tick();
-    }
-    if (page == PMax)
-    {
-        maxViz.setValue (0, limGr / 6.0f, grTxt (limGr));
-        maxViz.setValue (1, (shortTerm + 30.0f) / 30.0f, shortTerm > -69 ? String (shortTerm, 1) + " LUFS" : String ("--"));
-        maxViz.tick();
-    }
-
     const auto ph = proc.getPhase();
     const bool busy = ph == MasterProcessor::Phase::WaitTracks || ph == MasterProcessor::Phase::Listening || ph == MasterProcessor::Phase::Verifying || ph == MasterProcessor::Phase::Settling;
     assistantBtn.setButtonText (busy ? "STOP" : "ASSISTANT");
-    assistantBtn.setToggleState (busy, dontSendNotification);
     if (compareBtn.getToggleState() != proc.isComparing()) compareBtn.setToggleState (proc.isComparing(), dontSendNotification);
     if (listenRefBtn.getToggleState() != proc.isReferenceListening()) listenRefBtn.setToggleState (proc.isReferenceListening(), dontSendNotification);
-
-    // pastille du rail = module actif
-    const char* onIds[] = { "eqOn", "dynOn", "imageOn", nullptr, "maxOn", nullptr };
-    for (int i = 0; i < NumPages; ++i)
-    {
-        const bool active = onIds[i] == nullptr ? (i != PRef || ref != nullptr) : pv (onIds[i]) > 0.5f;
-        if ((bool) rail[i].getProperties().getWithDefault ("active", true) != active) { rail[i].getProperties().set ("active", active); rail[i].repaint(); }
-    }
 
     const bool hasRef = ref != nullptr;
     listenRefBtn.setEnabled (hasRef); matchRefBtn.setEnabled (hasRef); clearRefBtn.setEnabled (hasRef || proc.isLoadingReference());
     refLevelBtn.setEnabled (hasRef);
 
-    repaint (statusArea); repaint (loudArea); repaint (tracksArea);
-    if (page == PRef) { repaint (refArea); repaint (corrArea); waveform.repaint(); }
+    repaint (statusArea); repaint (loudArea); repaint (tracksArea); repaint (dynArea); repaint (maxArea);
+    repaint (refArea); repaint (corrArea);
+    waveform.repaint();
 }
 
 //==============================================================================
-void MasterEditor::paint (Graphics& g)
+void MasterView::paint (Graphics& g)
 {
-    g.setGradientFill (ColourGradient (col::panel, 0, 0, col::bg, (float) getWidth() * 0.4f, (float) getHeight() * 0.6f, false));
-    g.fillAll();
+    g.fillAll (col::bg);
 
     // En-tête
+    g.setColour (col::panel);
+    g.fillRect (0, 0, getWidth(), 56);
     g.setColour (col::border);
-    g.drawHorizontalLine (60, 0, (float) getWidth());
-    g.setFont (font (21.0f, true));
+    g.drawHorizontalLine (56, 0, (float) getWidth());
+    g.setFont (font (20.0f, true));
     g.setColour (col::text);
-    g.drawText ("MIX", 18, 14, 50, 32, Justification::centredLeft);
-    g.setColour (col::accent.withAlpha (0.3f));
-    g.drawText ("PILOT", 60, 15, 80, 32, Justification::centredLeft);
+    g.drawText ("MIXPILOT", 18, 12, 110, 32, Justification::centredLeft);
     g.setColour (col::accent);
-    g.drawText ("PILOT", 59, 14, 80, 32, Justification::centredLeft);
-    g.setFont (font (11.0f)); g.setColour (col::textDim);
-    g.drawText ("MASTER", 134, 14, 60, 32, Justification::centredLeft);
+    g.drawText ("MASTER", 122, 12, 90, 32, Justification::centredLeft);
+    g.setFont (font (10.0f, false)); g.setColour (col::textDim);
+    g.drawText ("v" JucePlugin_VersionString, 19, 41, 80, 12, Justification::centredLeft);
 
-    g.setFont (font (9.5f, true)); g.setColour (col::textDim);
-    g.drawText ("STYLE",   genreBox.getX(),     3, 100, 12, Justification::left);
-    g.drawText ("SORTIE",  outputBox.getX(),    3, 100, 12, Justification::left);
-    g.drawText ("PRESET",  presetBox.getX(),    3, 100, 12, Justification::left);
-    g.drawText (u ("INTENSITÉ"), amountSlider.getX(), 3, 100, 12, Justification::left);
-
-    // Rail
     g.setFont (font (10.0f, true)); g.setColour (col::textDim);
-    g.drawText (u ("CHAÎNE"), railArea.getX() + 6, railArea.getY(), 100, 14, Justification::left);
-    g.drawText ("VISUALISATION", vizBox.getX(), vizBox.getY() - 16, 140, 14, Justification::left);
-    g.drawText ("COULEURS", paletteBox.getX(), paletteBox.getY() - 16, 140, 14, Justification::left);
-    g.setColour (col::border); g.drawVerticalLine (railArea.getRight() + 6, 68, (float) getHeight() - 14);
+    g.drawText ("STYLE",   genreBox.getX(),     4, 100, 12, Justification::left);
+    g.drawText ("OUTPUT",  outputBox.getX(),    4, 100, 12, Justification::left);
+    g.drawText ("AMOUNT", amountSlider.getX(), 4, 100, 12, Justification::left);
 
     // Barre d'état
     {
         auto r = statusArea;
-        g.setColour (col::panel); g.fillRoundedRectangle (r.toFloat(), 6);
+        g.setColour (col::panel); g.fillRoundedRectangle (r.toFloat(), 4);
         const auto ph = proc.getPhase();
         const float prog = proc.getPhaseProgress();
         if (prog > 0 && prog < 1)
         {
             g.setColour (col::accent.withAlpha (0.18f));
-            g.fillRoundedRectangle (r.toFloat().withWidth ((float) r.getWidth() * prog), 6);
+            g.fillRoundedRectangle (r.toFloat().withWidth ((float) r.getWidth() * prog), 4);
         }
         const auto& op = mp::outputProfile ((int) proc.apvts.getRawParameterValue ("output")->load());
         g.setColour (ph == MasterProcessor::Phase::NoSignal ? col::warn : (ph == MasterProcessor::Phase::Done ? col::good : col::text));
@@ -624,60 +484,62 @@ void MasterEditor::paint (Graphics& g)
         g.drawText (proc.getStatusText(), r.reduced (12, 0), Justification::centredLeft);
         g.setColour (col::textDim); g.setFont (font (12.0f));
         const float defT = mp::outputLufs ((int) proc.apvts.getRawParameterValue ("output")->load(), (int) proc.apvts.getRawParameterValue ("genre")->load());
-        g.drawText (u ("Cible : ") + String (proc.hasLearned() ? proc.getTargetLufs() : defT, 1) + " LUFS  |  " + String (op.ceilingDb, 1) + " dBTP"
-                    + (op.monoBassHz > 0 ? u ("  |  basses mono < ") + String ((int) op.monoBassHz) + " Hz" : String()),
+        g.drawText (u ("Target: ") + String (proc.hasLearned() ? proc.getTargetLufs() : defT, 1) + " LUFS  |  " + String (op.ceilingDb, 1) + " dBTP"
+                    + (op.monoBassHz > 0 ? u ("  |  mono bass < ") + String ((int) op.monoBassHz) + " Hz" : String()),
                     r.reduced (12, 0), Justification::centredRight);
     }
 
-    // Titre de la page + panneau de réglages
-    const char* pageTitle[] = { "ÉQUILIBRE", "DYNAMIQUE · 4 BANDES", "STÉRÉO", "CARACTÈRE", "VOLUME FINAL", "RÉFÉRENCE" };
-    const char* pageSub[] = { "EQ du mix (réglé par l'Assistant) et 2 bandes dynamiques qui ne corrigent que lorsque c'est nécessaire.",
-                              "Compression en 4 bandes. Glue = quantité globale, puis chaque bande s'affine.",
-                              "Largeur globale et par zone, basses en mono.",
-                              "Saturation par zone et qualité du suréchantillonnage.",
-                              "Push, clip, limiteur true peak et dither.",
-                              "Morceau de référence et répartition de la correction entre pistes et Master." };
-    const int railRole[] = { 1, 2, 3, 4, 8, 7 };
-    g.setFont (font (15.0f, true)); g.setColour (roleColour (railRole[page]));
-    g.drawText (u (pageTitle[page]), topArea.getX(), topArea.getY() - 26, 300, 18, Justification::left);
-    g.setFont (font (11.5f)); g.setColour (col::textDim);
-    g.drawText (u (pageSub[page]), topArea.getX() + 230, topArea.getY() - 26, topArea.getWidth() - 230, 18, Justification::right);
-    if (page != PRef) drawPanel (g, ctrlArea);
+    for (auto r : { eqArea, dynArea, imgArea, maxArea }) drawPanel (g, r);
 
-    if (page == PEq)
+    g.setFont (font (9.5f, true));
+    for (int i = 0; i <= mp::kBands; ++i)
     {
-        g.setFont (font (9.5f, true));
-        for (int i = 0; i <= mp::kBands; ++i)
-        {
-            g.setColour (i == mp::kBands ? col::warn : col::textDim);
-            auto sb = eqSliders[i].getBounds();
-            g.drawText (eqLabels[i], sb.getX() - 6, sb.getBottom() + 2, sb.getWidth() + 12, 12, Justification::centred);
-        }
-        g.setColour (col::border); g.drawVerticalLine (eqSliders[mp::kBands].getRight() + 14, (float) ctrlArea.getY() + 12, (float) ctrlArea.getBottom() - 12);
-    }
-    if (page == PDyn)
-    {
-        g.setColour (col::border); g.drawVerticalLine (xover[2].getRight() + 10, (float) ctrlArea.getY() + 12, (float) ctrlArea.getBottom() - 12);
+        g.setColour (i == mp::kBands ? col::warn : col::textDim);
+        auto sb = eqSliders[i].getBounds();
+        g.drawText (eqLabels[i], sb.getX() - 6, sb.getBottom() + 2, sb.getWidth() + 12, 12, Justification::centred);
     }
 
-    for (auto& [c, t] : titles)
-        if (c->isVisible())
-        {
-            g.setColour (col::textDim); g.setFont (font (9.5f, true));
-            g.drawText (t, c->getX() - 12, c->getY() - 14, c->getWidth() + 24, 12, Justification::centred);
-        }
+    drawKnobTitle (g, glue, "GLUE");
+    drawKnobTitle (g, warmth, "WARMTH");
+    drawKnobTitle (g, width, "WIDTH");
+    drawKnobTitle (g, monoBass, "MONO BASS");
+    drawKnobTitle (g, push, "PUSH");
+    drawKnobTitle (g, clipKnob, "CLIP");
+    drawKnobTitle (g, ceiling, "CEILING");
+    drawKnobTitle (g, release, "RELEASE");
+
+    auto grBar = [&] (Rectangle<int> area, float gr, const String& label)
+    {
+        auto r = area.toFloat();
+        g.setColour (col::textDim); g.setFont (font (9.5f, true));
+        g.drawText (label, r.removeFromLeft (26), Justification::centredLeft);
+        g.setColour (col::panelHi); g.fillRoundedRectangle (r, 2);
+        g.setColour (col::warn);
+        g.fillRoundedRectangle (r.withWidth (r.getWidth() * jlimit (0.0f, 1.0f, gr / 12.0f)), 2);
+        g.setColour (col::text); g.setFont (font (9.5f));
+        g.drawText (String (gr, 1) + " dB", r.reduced (4, 0), Justification::centredRight);
+    };
+    grBar ({ dynArea.getX() + 10, dynArea.getBottom() - 22, dynArea.getWidth() - 20, 12 }, glueGr, "GR");
+    grBar ({ maxArea.getX() + 10, maxArea.getBottom() - 22, maxArea.getWidth() - 20, 12 }, limGr, "GR");
 
     drawLoudnessPanel (g, loudArea);
     drawTrackPanel (g, tracksArea);
-    if (page == PRef) { drawReferencePanel (g, refArea); drawCorrectionPanel (g, corrArea); }
+    drawReferencePanel (g, refArea);
+    drawCorrectionPanel (g, corrArea);
 }
 
-void MasterEditor::drawReferencePanel (Graphics& g, Rectangle<int> area)
+void MasterView::drawKnobTitle (Graphics& g, const Slider& s, const String& t)
+{
+    g.setColour (col::textDim); g.setFont (font (10.0f, true));
+    g.drawText (t, s.getX() - 10, s.getY() - 14, s.getWidth() + 20, 12, Justification::centred);
+}
+
+void MasterView::drawReferencePanel (Graphics& g, Rectangle<int> area)
 {
     drawPanel (g, area);
     auto r = area.reduced (12, 8);
     auto info = r.removeFromLeft (190);
-    drawSectionTitle (g, info.removeFromTop (16), u ("RÉFÉRENCE"));
+    drawSectionTitle (g, info.removeFromTop (16), "REFERENCE");
 
     auto ref = proc.getReference();
     g.setFont (font (12.5f, true));
@@ -695,30 +557,30 @@ void MasterEditor::drawReferencePanel (Graphics& g, Rectangle<int> area)
         const auto err = proc.getReferenceError();
         g.setColour (err.isNotEmpty() ? col::warn : col::textDim);
         g.setFont (font (11.0f));
-        g.drawFittedText (err.isNotEmpty() ? err : u ("Aucune. Charge un morceau qui sonne comme tu veux."), info.removeFromTop (34), Justification::topLeft, 2);
+        g.drawFittedText (err.isNotEmpty() ? err : u ("None. Load a song that sounds the way you want."), info.removeFromTop (34), Justification::topLeft, 2);
     }
 }
 
-void MasterEditor::drawCorrectionPanel (Graphics& g, Rectangle<int> area)
+void MasterView::drawCorrectionPanel (Graphics& g, Rectangle<int> area)
 {
     drawPanel (g, area);
     auto r = area.reduced (12, 8);
     auto row1 = r.removeFromTop (24);
     g.setColour (col::textDim); g.setFont (font (10.5f, true));
-    g.drawText ("CIBLE", row1.removeFromLeft (44), Justification::centredLeft);
+    g.drawText ("TARGET", row1.removeFromLeft (50), Justification::centredLeft);
 
     r.removeFromTop (6);
     auto lab = r.removeFromTop (14);
     const bool masterOnly = tracks.empty() || proc.getTrackShare() <= 0.0f;
     g.setFont (font (10.0f, true));
-    g.setColour (col::purple);  g.drawText ("PISTES", lab, Justification::centredLeft);
+    g.setColour (col::purple);  g.drawText ("TRACKS", lab, Justification::centredLeft);
     g.setColour (col::accent);  g.drawText ("MASTER", lab, Justification::centredRight);
     g.setColour (col::textDim);
     g.setFont (font (masterOnly ? 9.0f : 10.0f, ! masterOnly));
-    g.drawText (masterOnly ? (tracks.empty() ? u ("sans piste : Master seul") : u ("Master seul")) : u ("RÉPARTITION"), lab, Justification::centred);
+    g.drawText (masterOnly ? (tracks.empty() ? u ("no tracks: Master only") : u ("Master only")) : u ("SPLIT"), lab, Justification::centred);
 }
 
-void MasterEditor::drawLoudnessPanel (Graphics& g, Rectangle<int> area)
+void MasterView::drawLoudnessPanel (Graphics& g, Rectangle<int> area)
 {
     drawPanel (g, area);
     auto r = area.reduced (14, 10);
@@ -737,8 +599,8 @@ void MasterEditor::drawLoudnessPanel (Graphics& g, Rectangle<int> area)
     g.setColour (hasInt ? (okL ? col::good : col::text) : col::textDim);
     g.drawText (hasInt ? String (integrated, 1) : String ("--.-"), big.removeFromLeft (124), Justification::centredLeft);
     g.setFont (font (11.0f, true)); g.setColour (col::textDim);
-    g.drawText (u ("LUFS INTÉGRÉ"), big.removeFromTop (28), Justification::bottomLeft);
-    g.drawText (hasInt ? (diff >= 0 ? "+" : "") + String (diff, 1) + " vs cible" : u ("en attente…"), big, Justification::topLeft);
+    g.drawText (u ("INTEGRATED LUFS"), big.removeFromTop (28), Justification::bottomLeft);
+    g.drawText (hasInt ? (diff >= 0 ? "+" : "") + String (diff, 1) + " vs target" : u ("waiting…"), big, Justification::topLeft);
 
     r.removeFromTop (2);
     auto row = [&] (const String& k, const String& v, Colour c)
@@ -749,12 +611,12 @@ void MasterEditor::drawLoudnessPanel (Graphics& g, Rectangle<int> area)
         g.setFont (font (12.5f, true)); g.setColour (c);
         g.drawText (v, line, Justification::centredRight);
     };
-    row ("Court terme (3 s)", shortTerm > -69 ? String (shortTerm, 1) + " LUFS" : String ("--"), col::text);
+    row ("Short term (3 s)", shortTerm > -69 ? String (shortTerm, 1) + " LUFS" : String ("--"), col::text);
     row ("True peak (max)",   tpHold > -99 ? String (tpHold, 1) + " dBTP" : String ("--"), okTP ? col::text : col::bad);
     if (auto ref = proc.getReference())
-        row (u ("Référence"), String (ref->lufs, 1) + " LUFS", col::purple);
+        row ("Reference", String (ref->lufs, 1) + " LUFS", col::purple);
     else
-        row (u ("Réduction glue"), String (glueGr, 1) + " dB", col::text);
+        row ("Glue reduction", String (glueGr, 1) + " dB", col::text);
 
     r.removeFromTop (8);
     auto bar = r.removeFromTop (14).toFloat();
@@ -777,28 +639,28 @@ void MasterEditor::drawLoudnessPanel (Graphics& g, Rectangle<int> area)
         g.setFont (font (12.0f)); g.setColour (ok ? col::text : col::textDim);
         g.drawText (t, line.withTrimmedLeft (16), Justification::centredLeft);
     };
-    chk (okL,  "Volume conforme (" + String (target, 1) + " LUFS)");
-    chk (okTP && tpHold > -99, u ("Pas de saturation (≤ ") + String (op.ceilingDb, 1) + " dBTP)");
+    chk (okL,  "Loudness on target (" + String (target, 1) + " LUFS)");
+    chk (okTP && tpHold > -99, u ("No clipping (≤ ") + String (op.ceilingDb, 1) + " dBTP)");
 }
 
-void MasterEditor::drawTrackPanel (Graphics& g, Rectangle<int> area)
+void MasterView::drawTrackPanel (Graphics& g, Rectangle<int> area)
 {
     drawPanel (g, area);
     auto r = area.reduced (14, 10);
     auto head = r.removeFromTop (18);
-    drawSectionTitle (g, head, u ("PISTES RELIÉES (") + String ((int) tracks.size()) + ")");
+    drawSectionTitle (g, head, u ("LINKED TRACKS (") + String ((int) tracks.size()) + ")");
     r.removeFromTop (6);
 
     if (tracks.empty())
     {
         g.setColour (col::textDim); g.setFont (font (12.0f));
-        g.drawFittedText (u ("Aucune piste.\nAjoute MixPilot Track sur chaque piste (après l'instrument ou les effets) : elles apparaîtront ici."),
+        g.drawFittedText (u ("No tracks.\nAdd MixPilot Track on every track (after the instrument or effects): they will show up here."),
                           r.removeFromTop (80), Justification::topLeft, 5);
         return;
     }
 
-    static const char* phaseTxt[] = { "-", "écoute", "réglage", "OK" };
-    const int maxRows = (r.getHeight() - 34) / 22;   // place pour le bouton RÉVISION
+    static const char* phaseTxt[] = { "-", "listening", "setting", "OK" };
+    const int maxRows = r.getHeight() / 22;
     for (int i = 0; i < (int) tracks.size() && i < maxRows; ++i)
     {
         const auto& t = tracks[(size_t) i];
@@ -810,7 +672,7 @@ void MasterEditor::drawTrackPanel (Graphics& g, Rectangle<int> area)
         g.fillEllipse ((float) line.getX(), line.getCentreY() - 3.0f, 6.0f, 6.0f);
         line.removeFromLeft (12);
         g.setFont (font (11.5f, true)); g.setColour (col::text);
-        g.drawText (t.name.isEmpty() ? "Piste" : t.name, line.removeFromLeft (78), Justification::centredLeft, true);
+        g.drawText (t.name.isEmpty() ? "Track" : t.name, line.removeFromLeft (78), Justification::centredLeft, true);
         g.setFont (font (11.0f)); g.setColour (col::textDim);
         g.drawText (t.hasProfile ? instrumentName (t.instrument) : String ("?"), line.removeFromLeft (80), Justification::centredLeft, true);
         g.setColour (ph == 3 ? col::text : col::textDim);
@@ -819,125 +681,84 @@ void MasterEditor::drawTrackPanel (Graphics& g, Rectangle<int> area)
 }
 
 //==============================================================================
-void MasterEditor::resized()
+void MasterView::resized()
 {
-    // En-tête
-    genreBox.setBounds     (206, 18, 160, 28);
-    outputBox.setBounds    (372, 18, 180, 28);
-    presetBox.setBounds    (558, 18, 170, 28);
-    amountSlider.setBounds (734, 18, 120, 28);
-    compareBtn.setBounds   (862, 16, 48, 30);
-    bypassBtn.setBounds    (916, 16, 74, 30);
-    assistantBtn.setBounds (996, 16, 142, 30);
-    helpBtn.setBounds      (1144, 16, 38, 30);
+    genreBox.setBounds  (226, 18, 180, 28);
+    outputBox.setBounds (414, 18, 200, 28);
+    amountSlider.setBounds (622, 18, 124, 28);
+    assistantBtn.setBounds (754, 14, 104, 32);
+    compareBtn.setBounds   (864, 14, 46, 32);
+    bypassBtn.setBounds    (916, 14, 64, 32);
+    helpBtn.setBounds      (986, 14, 38, 32);
 
-    // Rail
-    railArea = { 16, 72, 170, getHeight() - 86 };
-    for (int i = 0; i < NumPages; ++i) rail[i].setBounds (railArea.getX(), railArea.getY() + 22 + i * 46, railArea.getWidth(), 40);
-    paletteBox.setBounds (railArea.getX(), railArea.getBottom() - 28, railArea.getWidth(), 28);
-    vizBox.setBounds     (railArea.getX(), railArea.getBottom() - 80, railArea.getWidth(), 28);
-
-    // Colonne de droite
-    const int rx = getWidth() - 16 - 250, cx = railArea.getRight() + 18, cw = rx - 12 - cx;
-    statusArea = { cx, 72, getWidth() - 16 - cx, 28 };
-    statusZone.setBounds (statusArea);
-    tipsArea = { cx, 106, getWidth() - 16 - cx, 28 };
+    statusArea = { 16, 66, getWidth() - 32, 28 };
+    tipsArea   = { 16, 100, getWidth() - 32, 30 };
     tipsBar.setBounds (tipsArea);
-    loudArea   = { rx, 146, 250, 258 };
+    statusZone.setBounds (statusArea);
+
+    const int top = 138, specH = 330;
+    spectrum.setBounds (16, top, 744, specH);
+    loudArea = { 776, top, 248, specH };
     loudZone.setBounds (loudArea);
     resetLufsBtn.setBounds (loudArea.getRight() - 64, loudArea.getY() + 8, 52, 20);
-    tracksArea = { rx, loudArea.getBottom() + 10, 250, getHeight() - 14 - loudArea.getBottom() - 10 };
-    tracksZone.setBounds (tracksArea);
-    reviewBtn.setBounds (tracksArea.getX() + 12, tracksArea.getBottom() - 34, tracksArea.getWidth() - 24, 24);
 
-    // Centre : grand graphique + réglages
-    topArea  = { cx, 172, cw, 300 };
-    ctrlArea = { cx, topArea.getBottom() + 10, cw, getHeight() - 14 - topArea.getBottom() - 10 };
-    for (auto* v : std::initializer_list<Component*> { &spectrum, &dynViz, &imgViz, &charViz, &maxViz }) v->setBounds (topArea);
-
-    auto r = ctrlArea.reduced (14, 12);
-    const int kw = 74, kh = 80;   // taille d'un bouton rotatif
-    auto knobRow = [&] (std::initializer_list<Component*> cs, int x, int y, int gap = 8)
-    {
-        for (auto* c : cs) { c->setBounds (x, y, dynamic_cast<ComboBox*> (c) ? 112 : kw, dynamic_cast<ComboBox*> (c) ? 26 : kh); x += c->getWidth() + gap; }
-        return x;
-    };
-
-    // Équilibre : EQ statique à gauche, EQ dynamique à droite
-    eqOn.setBounds (r.getX(), r.getY(), 110, 24);
-    const int sw = 25;
-    for (int i = 0; i <= mp::kBands; ++i) eqSliders[i].setBounds (r.getX() + i * sw, r.getY() + 34, sw, r.getHeight() - 34 - 14);
-    {
-        const int x0 = r.getX() + (mp::kBands + 1) * sw + 30;
-        for (int k = 0; k < 2; ++k)
-        {
-            const int y = r.getY() + k * (r.getHeight() / 2) + 18;
-            deqOn[k].setBounds (x0, y + 18, 64, 24);
-            knobRow ({ &deqFreq[k], &deqGain[k], &deqThr[k], &deqQ[k] }, x0 + 74, y);
-            deqZone[k].setBounds (x0 - 6, y + 56, 76, 24);
-        }
-    }
-
-    // Dynamique : globaux à gauche, bande choisie à droite
-    dynOn.setBounds (r.getX(), r.getY(), 150, 24);
-    knobRow ({ &glue, &dynMix }, r.getX(), r.getY() + 46);
-    knobRow ({ &xover[0], &xover[1], &xover[2] }, r.getX(), r.getY() + 46 + kh + 22);
-    {
-        const int x0 = xover[2].getRight() + 24;
-        int bx = x0;
-        for (auto& b : bandBtn) { b.setBounds (bx, r.getY(), 92, 26); bx += 98; }
-        for (int b = 0; b < 4; ++b) knobRow ({ &bandThr[b], &bandForce[b], &bandAtt[b], &bandRel[b] }, x0, r.getY() + 62, 22);
-    }
-
-    // Stéréo
-    imageOn.setBounds (r.getX(), r.getY(), 150, 24);
-    knobRow ({ &width, &monoBass }, r.getX(), r.getY() + 62, 22);
-    knobRow ({ &widthBand[0], &widthBand[1], &widthBand[2] }, r.getX() + 2 * (kw + 22) + 40, r.getY() + 62, 22);
-
-    // Caractère
-    knobRow ({ &warmth }, r.getX(), r.getY() + 62);
-    satType.setBounds (r.getX() + kw + 20, r.getY() + 84, 112, 26);
-    knobRow ({ &satBand[0], &satBand[1], &satBand[2] }, r.getX() + kw + 160, r.getY() + 62, 22);
-    osQuality.setBounds (r.getRight() - 140, r.getY() + 84, 140, 26);
-
-    // Volume final
-    maxOn.setBounds (r.getX(), r.getY(), 180, 24);
-    knobRow ({ &push, &clipKnob, &ceiling, &release }, r.getX(), r.getY() + 62, 16);
-    {
-        const int x0 = release.getRight() + 30;
-        limMode.setBounds   (x0, r.getY() + 46, 130, 26);
-        autoRel.setBounds   (x0, r.getY() + 84, 130, 26);
-        ditherBox.setBounds (x0 + 146, r.getY() + 46, 130, 26);
-        noiseShape.setBounds(x0 + 146, r.getY() + 84, 170, 26);
-    }
-
-    // Référence : panneau + répartition (dans la zone du graphique)
-    refArea  = topArea.withHeight (150);
-    corrArea = { topArea.getX(), refArea.getBottom() + 10, topArea.getWidth(), 92 };
+    // Ligne référence / correction
+    const int ry = top + specH + 8, rh = 74;
+    refArea  = { 16, ry, 744, rh };
+    corrArea = { 776, ry, 248, rh };
     refInfoZone.setBounds (refArea.withWidth (200));
     corrZone.setBounds (corrArea);
     {
-        auto rr = refArea.reduced (12, 10);
-        rr.removeFromLeft (196);
-        auto btns = rr.removeFromRight (196);
-        auto b1 = btns.removeFromTop (28); btns.removeFromTop (6);
+        auto r = refArea.reduced (12, 8);
+        r.removeFromLeft (196);
+        auto btns = r.removeFromRight (196);
+        auto b1 = btns.removeFromTop (27); btns.removeFromTop (4);
         loadRefBtn.setBounds (b1.removeFromLeft (150)); b1.removeFromLeft (6); clearRefBtn.setBounds (b1);
-        auto b2 = btns.removeFromTop (28);
-        listenRefBtn.setBounds (b2.removeFromLeft (110)); b2.removeFromLeft (6); matchRefBtn.setBounds (b2);
-        rr.removeFromRight (10);
-        waveform.setBounds (rr);
+        listenRefBtn.setBounds (btns.removeFromLeft (110)); btns.removeFromLeft (6); matchRefBtn.setBounds (btns);
+        r.removeFromRight (10);
+        waveform.setBounds (r);
     }
     {
-        auto rr = corrArea.reduced (12, 10);
-        auto row1 = rr.removeFromTop (26);
+        auto r = corrArea.reduced (12, 8);
+        auto row1 = r.removeFromTop (24);
         row1.removeFromLeft (50);
-        targetBox.setBounds (row1.removeFromLeft (180));
-        row1.removeFromLeft (8);
-        refLevelBtn.setBounds (row1.removeFromLeft (100));
-        rr.removeFromTop (24);
-        shareSlider.setBounds (rr.removeFromTop (20));
+        refLevelBtn.setBounds (row1.removeFromRight (72));
+        row1.removeFromRight (6);
+        targetBox.setBounds (row1);
+        r.removeFromTop (20);
+        shareSlider.setBounds (r.removeFromTop (18));
     }
+
+    const int my = ry + rh + 8, mh = getHeight() - my - 14;
+    tracksArea = { 776, my, 248, mh };
+    tracksZone.setBounds (tracksArea);
+    eqArea  = { 16,  my, 300, mh };
+    dynArea = { 320, my, 140, mh };
+    imgArea = { 464, my, 140, mh };
+    maxArea = { 608, my, 152, mh };
+
+    auto placePower = [] (TextButton& b, Rectangle<int> a) { b.setBounds (a.getX() + 10, a.getY() + 10, a.getWidth() - 20, 22); };
+    placePower (eqOn, eqArea); placePower (dynOn, dynArea); placePower (imageOn, imgArea); placePower (maxOn, maxArea);
+
+    const int sx = eqArea.getX() + 14, sw = (eqArea.getWidth() - 28) / (mp::kBands + 1);
+    for (int i = 0; i <= mp::kBands; ++i)
+        eqSliders[i].setBounds (sx + i * sw, eqArea.getY() + 46, sw, mh - 46 - 26);
+
+    auto knobAt = [] (Slider& s, Rectangle<int> a, int row, int rows)
+    {
+        const int avail = a.getHeight() - 40 - 26;
+        const int h = avail / rows;
+        s.setBounds (a.getX() + (a.getWidth() - 80) / 2, a.getY() + 52 + row * h, 80, jmin (86, h - 14));
+    };
+    knobAt (glue, dynArea, 0, 2);   knobAt (warmth, dynArea, 1, 2);
+    knobAt (width, imgArea, 0, 2);  knobAt (monoBass, imgArea, 1, 2);
+
+    push.setBounds     (maxArea.getX() + 6,  maxArea.getY() + 54, 70, 80);
+    clipKnob.setBounds (maxArea.getX() + 76, maxArea.getY() + 54, 70, 80);
+    ceiling.setBounds  (maxArea.getX() + 6,  maxArea.getY() + 166, 70, 80);
+    release.setBounds  (maxArea.getX() + 76, maxArea.getY() + 166, 70, 80);
 
     help->setBounds (getLocalBounds());
     review->setBounds (getLocalBounds());
+    reviewBtn.setBounds (tracksArea.getRight() - 122, tracksArea.getY() + 8, 110, 22);
 }

@@ -12,104 +12,109 @@ namespace
     std::vector<HelpOverlay::Section> trackHelp()
     {
         return {
-            { u ("Démarrage rapide"),
-              u ("1. Place MixPilot Track en DERNIER sur la piste (sur une piste MIDI : après l'instrument et ses effets).\n"
-                 "2. Mets MixPilot Master sur la piste Master pour relier toutes les pistes.\n"
-                 "3. Lance l'ASSISTANT depuis le Master (ou clique ÉCOUTER ici pendant que la piste joue).\n"
-                 "4. La piste reconnaît son instrument et se corrige. Ajuste l'INTENSITÉ à ton goût.") },
-            { u ("Liaison avec le Master"),
-              u ("La pastille en haut indique si un MixPilot Master est présent. S'il l'est, la piste suit son STYLE et sa SORTIE, "
-                 "reçoit sa part de correction du mix (voir Suivre Master), et apparaît dans sa liste « Pistes reliées ».\n"
-                 "Sans Master, la piste fonctionne seule (style Pop par défaut, ou celui que tu choisis).") },
+            { u ("Quick start"),
+              u ("1. Put MixPilot Track LAST on the track (on a MIDI track: after the instrument and its effects).\n"
+                 "2. Put MixPilot Master on the Master track to link all the tracks.\n"
+                 "3. Run the ASSISTANT from the Master (or click LISTEN here while the track plays).\n"
+                 "4. The track recognises its instrument and corrects itself. Adjust AMOUNT to taste.") },
+            { u ("Link with the Master"),
+              u ("The pill at the top shows whether a MixPilot Master is present. If it is, the track follows its STYLE and OUTPUT, "
+                 "receives its share of the mix correction (see Follow Master), and shows up in its \"Linked tracks\" list.\n"
+                 "Without a Master, the track works on its own (Pop style by default, or the one you choose).") },
             { u ("Instrument"),
-              u ("AUTO : détecté pendant l'écoute (graves/aigus, attaques, son tonal ou bruité, variations de niveau). La confiance est affichée à droite.\n"
-                 "Si la détection se trompe, choisis l'instrument à la main : toutes les corrections s'adaptent immédiatement.") },
-            { u ("Mashups : Instrumental complet + Acapella"),
-              u ("INSTRUMENTAL COMPLET : pour un beat ou la version instrumentale d'un morceau. La piste est traitée comme un mix entier (équilibre du style choisi, compression douce de « colle »).\n"
-                 "ACAPELLA : pour une voix seule. Elle devient prioritaire sur tout le reste.\n"
-                 "Quand les deux sont reliées, l'instru creuse automatiquement ses médiums (800 Hz – 5 kHz) dès que la voix chante : la voix passe devant sans qu'on monte son volume. Le réglage se fait dans la carte ESPACE.\n"
-                 "MixPilot gère le son ; le tempo et la tonalité se calent dans Ableton (Warp, Transpose).") },
-            { u ("Style et Intensité"),
-              u ("STYLE : « Suivre le Master » (recommandé) ou un style imposé pour cette piste.\n"
-                 "INTENSITÉ : dose de correction (0 % = aucune, 100 % = complète).") },
-            { u ("Écouter"),
-              u ("Analyse la piste pendant 8 s. Fais-le pendant un passage représentatif où la piste joue franchement. "
-                 "L'ASSISTANT du Master déclenche l'écoute de toutes les pistes en même temps.") },
-            { u ("Spectre"),
-              u ("Gris : le son avant MixPilot. Bleu : après. Pointillés orange : la forme idéale de l'instrument. Vert : la courbe d'EQ appliquée (coupe-bas inclus).") },
+              u ("AUTO: detected while listening (lows/highs, attacks, tonal or noisy sound, level changes). The confidence is shown on the right.\n"
+                 "If detection gets it wrong, pick the instrument by hand: every correction adapts immediately.") },
+            { u ("Mashups: Full instrumental + A cappella"),
+              u ("FULL INSTRUMENTAL: for a beat or the instrumental version of a song. The track is treated as a whole mix (balance of the chosen style, gentle \"glue\" compression).\n"
+                 "A CAPPELLA: for a solo vocal. It takes priority over everything else.\n"
+                 "When both are linked, the instrumental automatically dips its mids (800 Hz – 5 kHz) as soon as the vocal sings: the vocal comes forward without raising its level. It's set in the SPACE card.\n"
+                 "MixPilot handles the sound; tempo and key are set in Ableton (Warp, Transpose).") },
+            { u ("Style and Amount"),
+              u ("STYLE: \"Follow Master\" (recommended) or a style forced for this track.\n"
+                 "AMOUNT: how much correction (0 % = none, 100 % = full).") },
+            { u ("Listen"),
+              u ("Analyses the track for 8 s. Do it during a representative section where the track plays clearly. "
+                 "The Master's ASSISTANT triggers listening on all tracks at once.") },
+            { u ("Spectrum"),
+              u ("Grey: the sound before MixPilot. Blue: after. Orange dots: the instrument's ideal shape. Green: the applied EQ curve (low cut included).\n"
+                 "After listening, each EQ band gets a point on the curve: drag it up/down for gain, left/right for frequency. Hold Shift for fine moves. "
+                 "Edited points turn orange; your edits stay on top of the analysis, even when it updates. "
+                 "Double-click a point to return it to the analysis, right-click to reset all edits.") },
+            { u ("Free EQ bands"),
+              u ("Double-click anywhere on the spectrum to add your own EQ band (up to 12), on top of the analysis. Each band has its colour and number.\n"
+                 "Drag a band: left/right = frequency, up/down = gain. Mouse wheel over a band = Q (width). Shift = fine. Double-click a band = gain back to 0. "
+                 "Alt-click or Delete = remove it. Right-click a band for its type (bell, shelves, low/high cut with slope, notch), channel (Stereo, Mid, Side, Left, Right), "
+                 "dynamic EQ, solo listening and more.\n"
+                 "Click a band to open its panel: power, note of the frequency, FREQ/GAIN/Q knobs, DYN (dynamic EQ: THRESH, RANGE, RATIO, ATTACK, RELEASE) and SOLO to hear only its zone.\n"
+                 "The white curve is the total EQ (analysis + your bands).") },
+            { u ("Analyzer"),
+              u ("Buttons at the top right of the spectrum: PRE (before processing), POST (after), BOTH, DELTA (what the processing changes, after minus before). "
+                 "FREEZE holds the current spectrum. PIANO shows a keyboard under the spectrum, with the note of the selected band lit up.") },
             { u ("Gain"),
-              u ("Place la piste au bon niveau dans le mix, selon l'instrument, le style et la sortie (ex. voix plus en avant en Pop, kick plus fort en Électro et en Club). "
-                 "Le gain est vérifié après EQ et compression pour tomber juste.") },
-            { u ("Nettoyage"),
-              u ("Coupe-bas adapté à l'instrument : il retire les graves inutiles (bruits, résonances) qui brouillent le mix, surtout quand beaucoup de pistes s'additionnent.") },
+              u ("Sets the track at the right level in the mix, according to instrument, style and output (e.g. vocal further forward in Pop, louder kick in Electro and Club). "
+                 "Gain is checked after EQ and compression to land right.") },
+            { u ("Cleanup"),
+              u ("Low cut tuned to the instrument: it removes useless lows (noise, resonances) that muddy the mix, especially when many tracks add up.") },
             { u ("EQ"),
-              u ("VERT : rapproche le spectre de la forme idéale de l'instrument (jamais de boost là où l'instrument n'a pas de contenu).\n"
-                 "ORANGE : anti-masquage, la piste se creuse légèrement là où une piste prioritaire joue (ex. un synthé autour de la voix).\n"
-                 "VIOLET : correction demandée par le Master pour équilibrer le mix entier, partagée entre les pistes selon ce qu'elles apportent.") },
+              u ("GREEN: brings the spectrum closer to the instrument's ideal shape (never boosts where the instrument has no content).\n"
+                 "ORANGE: anti-masking, the track dips slightly where a priority track plays (e.g. a synth around the vocal).\n"
+                 "PURPLE: correction requested by the Master to balance the whole mix, shared between tracks according to what they contribute.") },
             { u ("Compression"),
-              u ("Ratio, attaque et relâchement adaptés à l'instrument (rapide sur une caisse claire, lent sur une nappe), et plus dense selon le style. GR = réduction en cours.") },
-            { u ("Espace"),
-              u ("Sur une BASSE : ses graves baissent automatiquement à chaque coup de kick (ducking), sans câbler de sidechain. Il faut un MixPilot Track sur le kick.\n"
-                 "Sur un KICK : il pilote ce ducking.\n"
-                 "Sur les autres pistes : affiche l'anti-masquage appliqué.") },
-            { u ("Suivre Master"),
-              u ("Activé : la piste applique sa part de correction du mix demandée par le Master (le curseur RÉPARTITION du Master règle cette part).\n"
-                 "Désactivé : la piste ne se corrige que pour elle-même.") },
-            { u ("Réglages fins"),
-              u ("GAIN FIN (page Niveau) : ajoute ou retire du volume par-dessus le gain automatique.\n"
-                 "SEUIL et FORCE (page Dynamique) : compriment plus tôt ou plus tard, plus ou moins que l'automatique.\n"
-                 "FORCE (page Espace) : dose du ducking sous le kick ou du creusement sous la voix (100 % = automatique).") },
-            { u ("Affichage"),
-              u ("VISUALISATION : Histo, Histo 3D, Grains, Oscilloscope ou Onde de choc. COULEURS : 5 palettes néon, communes à MixPilot Master et Track.") },
+              u ("Ratio, attack and release suited to the instrument (fast on a snare, slow on a pad), and denser depending on the style. GR = current gain reduction.") },
+            { u ("Space"),
+              u ("On a BASS: its lows automatically drop on every kick hit (ducking), no sidechain routing needed. Requires a MixPilot Track on the kick.\n"
+                 "On a KICK: it drives that ducking.\n"
+                 "On other tracks: shows the anti-masking applied.") },
+            { u ("Follow Master"),
+              u ("On: the track applies its share of the mix correction requested by the Master (the Master's SPLIT slider sets this share).\n"
+                 "Off: the track only corrects itself.") },
             { u ("Bypass"),
-              u ("Coupe tout le traitement de cette piste (pratique pour comparer).") },
-            { u ("Conseils"),
-              u ("La barre CONSEIL te dit quoi vérifier : détection incertaine, piste trop faible ou saturée, ducking à activer, correction demandée par le Master… Clique dessus pour passer au suivant.") },
+              u ("Turns off all processing on this track (handy for comparing).") },
+            { u ("Tips"),
+              u ("The TIP bar tells you what to check: uncertain detection, track too quiet or clipping, ducking to turn on, correction requested by the Master… Click it to see the next one.") },
         };
     }
 }
 
-TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (p)
+TrackView::TrackView (TrackProcessor& p) : proc (p)
 {
-    applyPalette (uiSettings().getIntValue ("palette", 0));
-    look.refresh();
     setLookAndFeel (&look);
     auto& vts = proc.apvts;
 
     for (auto* z : { &linkZone, &statusZone, &detectZone }) addAndMakeVisible (z);
     for (auto& z : cardZones) addAndMakeVisible (z);
-    linkZone.setTooltip (u ("Vert : un MixPilot Master est présent, cette piste suit son style, sa sortie et ses corrections. Gris : la piste fonctionne seule."));
-    statusZone.setTooltip (u ("État de l'analyse de la piste et réglages qu'elle suit."));
-    detectZone.setTooltip (u ("Instrument reconnu et son caractère : répartition graves/médiums/aigus, côté percussif (attaques rapides) ou tenu."));
-    cardZones[0].setTooltip (u ("GAIN : place la piste au bon niveau dans le mix (niveau mesuré → niveau visé)."));
-    cardZones[1].setTooltip (u ("NETTOYAGE : coupe-bas qui retire les graves inutiles de cette piste."));
-    cardZones[2].setTooltip (u ("EQ : vert = vers la forme idéale, orange = place laissée aux autres pistes, violet = demandé par le Master pour équilibrer le mix."));
-    cardZones[3].setTooltip (u ("COMPRESSION : stabilise la dynamique de la piste. GR = réduction de gain en cours."));
-    cardZones[4].setTooltip (u ("ESPACE : ducking de la basse sous le kick, creusement de l'instru complète sous la voix, ou anti-masquage entre pistes."));
+    linkZone.setTooltip (u ("Green: a MixPilot Master is present, this track follows its style, output and corrections. Grey: the track works on its own."));
+    statusZone.setTooltip (u ("Track analysis status and the settings it follows."));
+    detectZone.setTooltip (u ("Recognised instrument and its character: lows/mids/highs balance, percussive (fast attacks) or sustained."));
+    cardZones[0].setTooltip (u ("GAIN: sets the track at the right level in the mix (measured level → target level)."));
+    cardZones[1].setTooltip (u ("CLEANUP: low cut that removes useless lows from this track."));
+    cardZones[2].setTooltip (u ("EQ: green = towards the ideal shape, orange = room made for other tracks, purple = requested by the Master to balance the mix."));
+    cardZones[3].setTooltip (u ("COMPRESSION: controls the track's dynamics. GR = current gain reduction."));
+    cardZones[4].setTooltip (u ("SPACE: bass ducking under the kick, full instrumental dipping under the vocal, or anti-masking between tracks."));
 
     instrumentBox.addItem ("Auto", 1);
     for (int i = 0; i < mp::NumInstruments; ++i) instrumentBox.addItem (instName (i), i + 2);
-    genreBox.addItem ("Suivre le Master", 1);
+    genreBox.addItem ("Follow Master", 1);
     for (int i = 0; i < mp::NumGenres; ++i) genreBox.addItem (u (mp::genreProfile (i).name), i + 2);
-    instrumentBox.setTooltip (u ("Instrument de la piste. AUTO = détecté pendant l'écoute. Choisis-le à la main si la détection se trompe."));
-    genreBox.setTooltip (u ("Style visé. « Suivre le Master » (recommandé) reprend le style choisi sur MixPilot Master."));
+    instrumentBox.setTooltip (u ("Track instrument. AUTO = detected while listening. Pick it by hand if detection gets it wrong."));
+    genreBox.setTooltip (u ("Target style. \"Follow Master\" (recommended) uses the style chosen on MixPilot Master."));
     addAndMakeVisible (instrumentBox); addAndMakeVisible (genreBox);
     instAtt  = std::make_unique<CA> (vts, "instrument", instrumentBox);
     genreAtt = std::make_unique<CA> (vts, "genre", genreBox);
 
     amountSlider.setSliderStyle (Slider::LinearHorizontal);
     amountSlider.setTextBoxStyle (Slider::TextBoxRight, false, 44, 18);
-    setRole (amountSlider, 0);
+    amountSlider.setColour (Slider::trackColourId, col::accent2);
     amountSlider.setColour (Slider::backgroundColourId, col::border);
     amountSlider.setColour (Slider::thumbColourId, col::text);
     amountSlider.setColour (Slider::textBoxOutlineColourId, Colours::transparentBlack);
-    amountSlider.setTooltip (u ("Dose de correction : 0 % = aucune, 100 % = complète."));
+    amountSlider.setTooltip (u ("How much correction: 0 % = none, 100 % = full."));
     addAndMakeVisible (amountSlider);
     amountAtt = std::make_unique<SA> (vts, "amount", amountSlider);
 
-    listenBtn.setButtonText (u ("ÉCOUTER"));
-    setRole (listenBtn, 0);
-    listenBtn.setTooltip (u ("Analyse cette piste pendant 8 s (elle doit jouer). L'ASSISTANT du Master le fait pour toutes les pistes d'un coup."));
+    listenBtn.setButtonText ("LISTEN");
+    listenBtn.setColour (TextButton::buttonColourId, col::accent2.darker (0.35f));
+    listenBtn.setTooltip (u ("Analyses this track for 8 s (it must be playing). The Master's ASSISTANT does it for all tracks at once."));
     listenBtn.onClick = [this] { proc.startListening (8); };
     addAndMakeVisible (listenBtn);
 
@@ -118,118 +123,106 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
     addAndMakeVisible (helpBtn);
 
     stylePower (bypassBtn);
-    setRole (bypassBtn, 6);
-    bypassBtn.setTooltip (u ("Coupe tout le traitement de cette piste."));
+    bypassBtn.setColour (TextButton::buttonOnColourId, col::bad);
+    bypassBtn.setTooltip (u ("Turns off all processing on this track."));
     addAndMakeVisible (bypassBtn);
     buttonAtt.push_back (std::make_unique<BA> (vts, "bypass", bypassBtn));
 
-    followBtn.setButtonText ("SUIVRE MASTER");
+    followBtn.setButtonText ("FOLLOW MASTER");
     stylePower (followBtn);
-    setRole (followBtn, 7);
-    followBtn.setTooltip (u ("Applique la part de correction du mix demandée par le Master (barres violettes). Désactivé : la piste ne se corrige que pour elle-même."));
+    followBtn.setColour (TextButton::buttonOnColourId, col::purple.darker (0.35f));
+    followBtn.setTooltip (u ("Applies the share of mix correction requested by the Master (purple bars). Off: the track only corrects itself."));
     addAndMakeVisible (followBtn);
     buttonAtt.push_back (std::make_unique<BA> (vts, "followMaster", followBtn));
 
-    struct P { TextButton* b; const char* id; const char* tip; int role, page; };
+    struct P { TextButton* b; const char* id; const char* tip; };
     P powers[] = {
-        { &gainOn, "gainOn", "Active/désactive le gain de placement.", 8, PLevel },
-        { &eqOn,   "eqOn",   "Active/désactive l'EQ et le coupe-bas (y compris la part demandée par le Master).", 1, PTone },
-        { &compOn, "compOn", "Active/désactive la compression.", 2, PDyn },
-        { &duckOn, "duckOn", "Active/désactive le ducking (basse sous le kick, instru complète sous la voix).", 3, PSpace } };
+        { &gainOn, "gainOn", "Turns the placement gain on/off." },
+        { &eqOn,   "eqOn",   "Turns EQ and low cut on/off (including the share requested by the Master)." },
+        { &compOn, "compOn", "Turns compression on/off." },
+        { &duckOn, "duckOn", "Turns ducking on/off (bass under the kick, full instrumental under the vocal)." } };
     for (auto& pw : powers)
     {
         stylePower (*pw.b);
-        setRole (*pw.b, pw.role);
+        pw.b->setColour (TextButton::buttonOnColourId, col::accent2.darker (0.25f));
         pw.b->setTooltip (u (pw.tip));
         addAndMakeVisible (*pw.b);
-        pageComps[pw.page].push_back (pw.b);
         buttonAtt.push_back (std::make_unique<BA> (vts, pw.id, *pw.b));
     }
-    for (int i = 0; i < 5; ++i) pageComps[i == 0 ? PLevel : (i <= 2 ? PTone : (i == 3 ? PDyn : PSpace))].push_back (&cardZones[i]);
-
-    // Rail + affichage
-    const char* railNames[] = { "Tonalité", "Dynamique", "Espace", "Niveau" };
-    const int railRoles[] = { 1, 2, 3, 8 };
-    for (int i = 0; i < NumPages; ++i)
-    {
-        rail[i].setButtonText (u (railNames[i]));
-        rail[i].getProperties().set ("rail", true);
-        setRole (rail[i], railRoles[i]);
-        rail[i].setRadioGroupId (77); rail[i].setClickingTogglesState (true);
-        rail[i].onClick = [this, i] { showPage (i); };
-        addAndMakeVisible (rail[i]);
-    }
-    vizBox.addItemList (DynViz::modeNames(), 1);
-    vizBox.setTooltip (u ("Visualisation de la dynamique : Histo, Histo 3D, Grains, Oscilloscope ou Onde de choc."));
-    vizBox.onChange = [this] { const int m = vizBox.getSelectedItemIndex(); for (auto* v : { &compViz, &spaceViz, &levelViz }) v->mode = m; uiSettings().setValue ("viz", m); };
-    for (int i = 0; i < numPalettes; ++i) paletteBox.addItem (u (palette (i).name), i + 1);
-    paletteBox.setTooltip (u ("Couleurs de l'interface (commun à Master et Track)."));
-    paletteBox.onChange = [this] { const int i = paletteBox.getSelectedItemIndex(); uiSettings().setValue ("palette", i); applyPalette (i); look.refresh(); sendLookAndFeelChange(); repaint(); };
-    addAndMakeVisible (vizBox); addAndMakeVisible (paletteBox);
-
-    compViz.setChannels ({ "COMPRESSION" }, { 2 });
-    spaceViz.setChannels ({ "SOUS LE KICK", "SOUS LA VOIX" }, { 3, 7 });
-    levelViz.setChannels ({ "NIVEAU DE SORTIE" }, { 8 });
-    compViz.setTooltip (u ("Réduction de gain de la compression, en direct."));
-    spaceViz.setTooltip (u ("Place faite en direct : ducking sous le kick (basse) ou creusement sous la voix (instru complète)."));
-    levelViz.setTooltip (u ("Niveau court terme de la piste après MixPilot."));
-    for (auto [v, pg] : { std::pair<DynViz*, int> { &compViz, PDyn }, { &spaceViz, PSpace }, { &levelViz, PLevel } })
-    { addAndMakeVisible (v); pageComps[pg].push_back (v); }
-
-    addKnob (gainTrim,   "gainTrim",   "GAIN FIN", u ("Ajoute ou retire du volume par-dessus le gain automatique."), 8, PLevel);
-    addKnob (compThrOfs, "compThrOfs", "SEUIL",    u ("Décale le seuil de compression : négatif = compresse plus tôt."), 2, PDyn);
-    addKnob (compForce,  "compForce",  "FORCE",    u ("Plus (> 100 %) ou moins (< 100 %) de compression que l'automatique."), 2, PDyn);
-    addKnob (duckAmt,    "duckAmt",    "FORCE",    u ("Dose du ducking sous le kick ou du creusement sous la voix (100 % = automatique)."), 3, PSpace);
 
     addAndMakeVisible (tipsBar);
 
     spectrum.fftSize = mp::SpectrumAnalyzer::fftSize;
     spectrum.eqCurve = [this] (float f) { return proc.eqResponseDb (f); };
-    spectrum.caption = u ("AVANT (gris) · APRÈS (bleu) · FORME IDÉALE (pointillés) · CORRECTION (vert)");
-    spectrum.setTooltip (u ("Gris = avant MixPilot, bleu = après, pointillés = forme idéale de l'instrument, vert = courbe d'EQ appliquée."));
-    addAndMakeVisible (spectrum);
-    pageComps[PTone].push_back (&spectrum);
+    spectrum.caption = u ("BEFORE (grey) · AFTER (blue) · IDEAL SHAPE (dotted) · CORRECTION (green)");
+    spectrum.setTooltip (u ("Grey = before MixPilot, blue = after, dotted = the instrument's ideal shape, green = applied EQ curve. "
+                            "After listening, drag the EQ points to adjust them (Shift = fine, double-click = back to the analysis). "
+                            "Double-click an empty spot to add your own EQ band, right-click for more."));
 
-    help = std::make_unique<HelpOverlay> (u ("Guide de MixPilot Track"), trackHelp());
+    // Points d'EQ éditables après l'analyse : la retouche s'ajoute à la correction calculée
+    spectrum.eqPoints = [this]
+    {
+        std::vector<SpectrumView::EqPoint> pts;
+        if (! proc.isEqEditable()) return pts;
+        for (int b = 0; b < mp::kBands; ++b)
+            pts.push_back ({ proc.getBandFreq (b), proc.getBandGainDb (b), proc.isBandEdited (b) });
+        return pts;
+    };
+    auto setParam = [this] (const String& id, float v)
+    {
+        if (auto* p = proc.apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v));
+    };
+    spectrum.onPointMoved = [this, setParam] (int b, float freq, float gainDb)
+    {
+        setParam ("eqAdj" + String (b), gainDb - proc.getAnalysisBandGainDb (b));
+        setParam ("eqShift" + String (b), jlimit (-mp::kMaxBandShiftOct, mp::kMaxBandShiftOct, std::log2 (freq / mp::octaveEQFreq (b))));
+    };
+    spectrum.onPointGesture = [this] (int b, bool starting)
+    {
+        for (auto id : { "eqAdj" + String (b), "eqShift" + String (b) })
+            if (auto* p = proc.apvts.getParameter (id)) { if (starting) p->beginChangeGesture(); else p->endChangeGesture(); }
+    };
+    spectrum.onPointReset = [setParam] (int b)
+    {
+        setParam ("eqAdj" + String (b), 0.0f);
+        setParam ("eqShift" + String (b), 0.0f);
+    };
+    spectrum.onResetAll = [setParam]
+    {
+        for (int b = 0; b < mp::kBands; ++b) { setParam ("eqAdj" + String (b), 0.0f); setParam ("eqShift" + String (b), 0.0f); }
+    };
+    // EQ libre : bandes ajoutées par double-clic, panneau de la bande sélectionnée
+    spectrum.pro = &proc.proModel;
+    bandPanel = std::make_unique<BandPanel> (proc.apvts, proc.proModel);
+    spectrum.addChildComponent (*bandPanel);
+    spectrum.bandPanel = bandPanel.get();
+    spectrum.onSelectBand = [this] (int k) { bandPanel->showBand (k); };
+    bandPanel->onSelect   = [this] (int k) { spectrum.select (k); };
+    spectrum.anaMode = (int) proc.apvts.state.getProperty ("anaMode", (int) SpectrumView::AnaBoth);
+    spectrum.piano   = (bool) proc.apvts.state.getProperty ("piano", false);
+    spectrum.onViewChanged = [this]
+    {
+        proc.apvts.state.setProperty ("anaMode", spectrum.anaMode, nullptr);
+        proc.apvts.state.setProperty ("piano", spectrum.piano, nullptr);
+    };
+    addAndMakeVisible (spectrum);
+
+    help = std::make_unique<HelpOverlay> (u ("MixPilot Track guide"), trackHelp());
     addChildComponent (*help);
 
-    vizBox.setSelectedItemIndex (uiSettings().getIntValue ("viz", DynViz::Grains), sendNotification);
-    paletteBox.setSelectedItemIndex (uiSettings().getIntValue ("palette", 0), dontSendNotification);
-    setSize (1100, 700);
-    rail[PTone].setToggleState (true, dontSendNotification);
-    showPage (PTone);
+    setSize (1000, 710);
     startTimerHz (30);
 }
 
-void TrackEditor::addKnob (Slider& s, const char* id, const String& title, const String& tip, int role, int pg)
-{
-    setupKnob (s, role);
-    s.setTooltip (tip);
-    addAndMakeVisible (s);
-    pageComps[pg].push_back (&s);
-    titles.push_back ({ &s, title });
-    sliderAtt.push_back (std::make_unique<SA> (proc.apvts, id, s));
-}
-
-void TrackEditor::showPage (int p)
-{
-    page = p;
-    for (int i = 0; i < NumPages; ++i)
-        for (auto* c : pageComps[i]) c->setVisible (i == p);
-    resized();
-    repaint();
-}
-
-TrackEditor::~TrackEditor()
+TrackView::~TrackView()
 {
     stopTimer();
     setLookAndFeel (nullptr);
 }
 
-void TrackEditor::timerCallback()
+void TrackView::timerCallback()
 {
-    spectrum.specIn  = proc.inAnalyzer.getDisplayDb();
-    spectrum.specOut = proc.outAnalyzer.getDisplayDb();
+    spectrum.setSpectra (proc.inAnalyzer.getDisplayDb(), proc.outAnalyzer.getDisplayDb());
     spectrum.sampleRate = proc.getCurrentSampleRate();
     spectrum.showTarget = proc.hasProfile();
     spectrum.target = mp::instrumentProfile (proc.getResolvedInstrument()).shape;
@@ -240,80 +233,48 @@ void TrackEditor::timerCallback()
     duckGr = jmax (proc.getDuckGr(), duckGr * 0.85f);
     vDuckGr = jmax (proc.getVoiceDuckGr(), vDuckGr * 0.85f);
     tipsBar.setTips (proc.getTips());
-    auto grTxt = [] (float gr) { return (gr >= 0.05f ? "-" : "") + String (gr, 1) + " dB"; };
-    if (page == PDyn)   { compViz.setValue (0, compGr / 8.0f, grTxt (compGr)); compViz.tick(); }
-    if (page == PSpace) { spaceViz.setValue (0, duckGr / 6.0f, grTxt (duckGr)); spaceViz.setValue (1, vDuckGr / 4.0f, grTxt (vDuckGr)); spaceViz.tick(); }
-    if (page == PLevel) { levelViz.setValue (0, (outShort + 40.0f) / 40.0f, outShort > -69 ? String (outShort, 1) + " LUFS" : String ("--")); levelViz.tick(); }
-    {
-        const char* onIds[] = { "eqOn", "compOn", "duckOn", "gainOn" };
-        for (int i = 0; i < NumPages; ++i)
-        {
-            const bool active = proc.apvts.getRawParameterValue (onIds[i])->load() > 0.5f;
-            if ((bool) rail[i].getProperties().getWithDefault ("active", true) != active) { rail[i].getProperties().set ("active", active); rail[i].repaint(); }
-        }
-    }
 
     const bool listening = proc.getPhase() == TrackProcessor::Phase::Listening;
-    listenBtn.setButtonText (listening ? u ("ÉCOUTE…") : u ("ÉCOUTER"));
+    listenBtn.setButtonText (listening ? u ("LISTENING…") : u ("LISTEN"));
     listenBtn.setEnabled (! listening);
     followBtn.setEnabled (proc.isLinked());
     repaint (0, 0, getWidth(), spectrum.getY());
     repaint (detectArea);
-    repaint (ctrlArea);
+    for (auto& c : cards) repaint (c);
 }
 
 //==============================================================================
-void TrackEditor::paint (Graphics& g)
+void TrackView::paint (Graphics& g)
 {
-    g.setGradientFill (ColourGradient (col::panel, 0, 0, col::bg, (float) getWidth() * 0.4f, (float) getHeight() * 0.6f, false));
-    g.fillAll();
+    g.fillAll (col::bg);
 
-    g.setColour (col::border); g.drawHorizontalLine (60, 0, (float) getWidth());
-    g.setFont (font (21.0f, true));
-    g.setColour (col::text);   g.drawText ("MIX", 18, 14, 50, 32, Justification::centredLeft);
-    g.setColour (col::accent.withAlpha (0.3f)); g.drawText ("PILOT", 60, 15, 80, 32, Justification::centredLeft);
-    g.setColour (col::accent); g.drawText ("PILOT", 59, 14, 80, 32, Justification::centredLeft);
-    g.setFont (font (11.0f)); g.setColour (col::textDim);
-    g.drawText ("TRACK", 134, 14, 60, 32, Justification::centredLeft);
-
-    g.setFont (font (10.0f, true)); g.setColour (col::textDim);
-    g.drawText ("TRAITEMENT", railArea.getX() + 6, railArea.getY(), 120, 14, Justification::left);
-    g.drawText ("VISUALISATION", vizBox.getX(), vizBox.getY() - 16, 140, 14, Justification::left);
-    g.drawText ("COULEURS", paletteBox.getX(), paletteBox.getY() - 16, 140, 14, Justification::left);
-    g.setColour (col::border); g.drawVerticalLine (railArea.getRight() + 6, 68, (float) getHeight() - 14);
-    {
-        const char* pageTitle[] = { "TONALITÉ", "DYNAMIQUE", "ESPACE", "NIVEAU" };
-        const int roles[] = { 1, 2, 3, 8 };
-        g.setFont (font (15.0f, true)); g.setColour (roleColour (roles[page]));
-        g.drawText (u (pageTitle[page]), topArea.getX(), topArea.getY() - 24, 300, 18, Justification::left);
-        drawPanel (g, ctrlArea);
-    }
-    for (auto& [c, t] : titles)
-        if (c->isVisible())
-        {
-            g.setColour (col::textDim); g.setFont (font (9.5f, true));
-            g.drawText (t, c->getX() - 12, c->getY() - 14, c->getWidth() + 24, 12, Justification::centred);
-        }
+    g.setColour (col::panel); g.fillRect (0, 0, getWidth(), 56);
+    g.setColour (col::border); g.drawHorizontalLine (56, 0, (float) getWidth());
+    g.setFont (font (20.0f, true));
+    g.setColour (col::text);   g.drawText ("MIXPILOT", 18, 12, 110, 32, Justification::centredLeft);
+    g.setColour (col::accent2); g.drawText ("TRACK", 122, 12, 80, 32, Justification::centredLeft);
+    g.setFont (font (10.0f, false)); g.setColour (col::textDim);
+    g.drawText ("v" JucePlugin_VersionString, 19, 41, 80, 12, Justification::centredLeft);
 
     {
         auto r = linkArea.toFloat();
         const bool linked = proc.isLinked();
-        g.setColour (col::panelHi); g.fillRoundedRectangle (r, r.getHeight() * 0.5f);
+        g.setColour (col::panelHi); g.fillRoundedRectangle (r, 6);
         g.setColour (linked ? col::good : col::textDim);
         g.fillEllipse (r.getX() + 10, r.getCentreY() - 4, 8, 8);
         g.setFont (font (11.0f, true)); g.setColour (col::text);
-        g.drawText (linked ? u ("RELIÉ AU MASTER") : u ("MODE AUTONOME"), r.withTrimmedLeft (26).withHeight (r.getHeight() / 2 + 2).translated (0, 3), Justification::centredLeft);
+        g.drawText (linked ? u ("LINKED TO MASTER") : u ("STANDALONE MODE"), r.withTrimmedLeft (26).withHeight (r.getHeight() / 2 + 2).translated (0, 3), Justification::centredLeft);
         g.setFont (font (10.5f)); g.setColour (col::textDim);
         const String sub = linked ? u (mp::genreProfile (proc.getEffectiveGenre()).name).upToFirstOccurrenceOf (" ", false, false)
                                     + " / " + u (mp::outputProfile (proc.getEffectiveOutput()).name).upToFirstOccurrenceOf (" ", false, false)
-                                  : u ("Master non détecté");
+                                  : u ("Master not detected");
         g.drawText (sub, r.withTrimmedLeft (26).withTrimmedTop (r.getHeight() / 2 - 1), Justification::centredLeft);
     }
 
     g.setFont (font (10.0f, true)); g.setColour (col::textDim);
     g.drawText ("INSTRUMENT", instrumentBox.getX(), 4, 120, 12, Justification::left);
     g.drawText ("STYLE",      genreBox.getX(),      4, 120, 12, Justification::left);
-    g.drawText (u ("INTENSITÉ"), amountSlider.getX(), 4, 120, 12, Justification::left);
+    g.drawText ("AMOUNT", amountSlider.getX(), 4, 120, 12, Justification::left);
 
     {
         auto r = statusArea;
@@ -331,10 +292,10 @@ void TrackEditor::paint (Graphics& g)
     }
 
     drawDetection (g, detectArea);
-    for (int i = 0; i < 5; ++i) if (cardZones[i].isVisible()) drawCard (g, i);
+    for (int i = 0; i < 5; ++i) drawCard (g, i);
 }
 
-void TrackEditor::drawDetection (Graphics& g, Rectangle<int> area)
+void TrackView::drawDetection (Graphics& g, Rectangle<int> area)
 {
     drawPanel (g, area);
     auto r = area.reduced (14, 10);
@@ -351,9 +312,9 @@ void TrackEditor::drawDetection (Graphics& g, Rectangle<int> area)
 
     g.setFont (font (11.5f)); g.setColour (det.confidence < 0.6f && ! manual && proc.hasProfile() ? col::warn : col::textDim);
     String sub;
-    if (manual)                 sub = u ("Choisi manuellement") + (proc.hasProfile() ? u (" (détecté : ") + instName (det.instrument) + ")" : String());
-    else if (proc.hasProfile()) sub = u ("Détecté automatiquement · confiance ") + String (roundToInt (det.confidence * 100)) + " %";
-    else                        sub = u ("Pas encore analysé");
+    if (manual)                 sub = u ("Picked by hand") + (proc.hasProfile() ? u (" (detected: ") + instName (det.instrument) + ")" : String());
+    else if (proc.hasProfile()) sub = u ("Auto-detected · confidence ") + String (roundToInt (det.confidence * 100)) + " %";
+    else                        sub = u ("Not analysed yet");
     g.drawText (sub, r.removeFromTop (18), Justification::centredLeft);
     r.removeFromTop (10);
 
@@ -361,8 +322,8 @@ void TrackEditor::drawDetection (Graphics& g, Rectangle<int> area)
     const auto& L = proc.getLearned();
     const float perc = mp::percussiveness (L);
     std::pair<String, float> feats[] = {
-        { "Graves",    L.low },  { u ("Bas-médiums"), L.lowmid }, { u ("Médiums"), L.mid }, { "Aigus", L.high },
-        { "Percussif", perc },   { "Tenu", L.sustain } };
+        { "Lows",    L.low },  { "Low mids", L.lowmid }, { "Mids", L.mid }, { "Highs", L.high },
+        { "Percussive", perc },   { "Sustained", L.sustain } };
     for (auto& [name, v] : feats)
     {
         auto line = r.removeFromTop (19);
@@ -375,9 +336,10 @@ void TrackEditor::drawDetection (Graphics& g, Rectangle<int> area)
     }
 }
 
-void TrackEditor::drawCard (Graphics& g, int i)
+void TrackView::drawCard (Graphics& g, int i)
 {
     auto area = cards[i];
+    drawPanel (g, area);
     auto r = area.reduced (12, 10);
     r.removeFromTop (30);
 
@@ -408,16 +370,16 @@ void TrackEditor::drawCard (Graphics& g, int i)
     {
         case 0:
             big (signedDb (proc.getAppliedTrimDb()));
-            small (has ? String (proc.getLearnedLufs(), 1) + u (" → ") + String (c.targetLufs, 1) + u (" LUFS (cible dans le mix)") : u ("Place la piste au bon niveau"));
+            small (has ? String (proc.getLearnedLufs(), 1) + u (" → ") + String (c.targetLufs, 1) + u (" LUFS (target in the mix)") : u ("Sets the track at the right level"));
             g.setFont (font (11.0f)); g.setColour (col::text);
-            g.drawText (u ("Sortie : ") + (outShort > -69 ? String (outShort, 1) + " LUFS" : String ("--")), r.removeFromTop (18), Justification::centredLeft);
+            g.drawText (u ("Output: ") + (outShort > -69 ? String (outShort, 1) + " LUFS" : String ("--")), r.removeFromTop (18), Justification::centredLeft);
             break;
 
         case 1:
             g.setFont (font (11.0f, true)); g.setColour (col::text);
-            g.drawText ("NETTOYAGE", area.reduced (12, 10).removeFromTop (22), Justification::centredLeft);
+            g.drawText ("CLEANUP", area.reduced (12, 10).removeFromTop (22), Justification::centredLeft);
             big (String (roundToInt (c.hpfHz)) + " Hz");
-            small (u ("Coupe-bas : retire les graves inutiles qui encombrent le mix"));
+            small (u ("Low cut: removes lows that clutter the mix"));
             break;
 
         case 2:
@@ -444,6 +406,12 @@ void TrackEditor::drawCard (Graphics& g, int i)
                     g.setColour (col::purple);
                     g.fillRect (barFor (mix, x0 + w * 0.55f, w * 0.45f));
                 }
+                if (has && proc.isBandEdited (b))
+                {
+                    // gain final après retouche manuelle (contour)
+                    g.setColour (col::text.withAlpha (0.85f));
+                    g.drawRect (barFor (proc.getBandGainDb (b), x0, w).expanded (0.0f, 0.5f), 1.0f);
+                }
             }
             g.setFont (font (9.0f)); g.setColour (col::textDim);
             g.drawText ("31", graph.withHeight (10).translated (0, graph.getHeight() + 1), Justification::left);
@@ -456,15 +424,27 @@ void TrackEditor::drawCard (Graphics& g, int i)
                 g.setColour (cc); g.fillRect ((float) line.getX(), line.getCentreY() - 3.0f, 8.0f, 6.0f);
                 g.setColour (col::textDim); g.drawText (t, line.withTrimmedLeft (12), Justification::centredLeft);
             };
-            legend (col::accent2, u ("vers la forme idéale"));
-            legend (col::warn,    u ("place laissée aux autres"));
-            legend (col::purple,  u ("demandé par le Master"));
+            legend (col::accent2, u ("towards ideal shape"));
+            legend (col::warn,    u ("room for other tracks"));
+            legend (col::purple,  u ("requested by Master"));
+            if (has)
+            {
+                bool edited = false;
+                for (int b = 0; b < mp::kBands; ++b) edited = edited || proc.isBandEdited (b);
+                if (edited)
+                {
+                    auto line = r.removeFromTop (13);
+                    g.setColour (col::text.withAlpha (0.85f));
+                    g.drawRect (Rectangle<float> ((float) line.getX(), line.getCentreY() - 3.0f, 8.0f, 6.0f), 1.0f);
+                    g.setColour (col::textDim); g.drawText (u ("your edits (drag the points)"), line.withTrimmedLeft (12), Justification::centredLeft);
+                }
+            }
             break;
         }
 
         case 3:
             big (has ? String (c.compRatio, 1) + ":1" : String());
-            small (has ? u ("Attaque ") + String (roundToInt (c.compAttackMs)) + u (" ms · relâchement ") + String (roundToInt (c.compReleaseMs)) + " ms" : u ("Stabilise la dynamique"));
+            small (has ? u ("Attack ") + String (roundToInt (c.compAttackMs)) + u (" ms · release ") + String (roundToInt (c.compReleaseMs)) + " ms" : u ("Controls the dynamics"));
             grBar (compGr, "GR");
             break;
 
@@ -474,29 +454,29 @@ void TrackEditor::drawCard (Graphics& g, int i)
             if (inst == mp::Instrumental && c.voiceDuckDb > 0.05f)
             {
                 big ("-" + String (c.voiceDuckDb, 1) + " dB", col::warn);
-                small (u ("Les médiums de l'instru (800 Hz – 5 kHz) se creusent quand la voix chante"));
-                grBar (vDuckGr, "VOIX");
+                small (u ("The instrumental's mids (800 Hz – 5 kHz) dip when the vocal sings"));
+                grBar (vDuckGr, "VOX");
             }
             else if (inst == mp::Instrumental)
             {
-                big (u ("En attente"), col::textDim);
-                small (u ("Mets MixPilot Track (Acapella ou Voix) sur la voix : l'instru lui fera de la place"));
+                big (u ("Waiting"), col::textDim);
+                small (u ("Put MixPilot Track (A cappella or Vocal) on the vocal: the instrumental will make room for it"));
             }
             else if (mp::isVoice (inst))
             {
-                big (u ("Prioritaire"), col::good);
-                small (u ("Les autres pistes (et l'instru complète) se creusent pour laisser passer la voix"));
+                big (u ("Priority"), col::good);
+                small (u ("Other tracks (and the full instrumental) dip to let the vocal through"));
             }
             else if (inst == mp::Bass && c.duckDepthDb > 0.05f)
             {
                 big ("-" + String (c.duckDepthDb, 1) + " dB", col::warn);
-                small (u ("La basse s'efface sous le kick (graves uniquement)"));
+                small (u ("The bass ducks under the kick (lows only)"));
                 grBar (duckGr, "DUCK");
             }
             else if (inst == mp::Kick)
             {
-                big (u ("Prioritaire"), col::good);
-                small (u ("Ce kick pilote le ducking des basses reliées"));
+                big (u ("Priority"), col::good);
+                small (u ("This kick drives the ducking of linked basses"));
             }
             else
             {
@@ -506,12 +486,12 @@ void TrackEditor::drawCard (Graphics& g, int i)
                 {
                     const float f = mp::kBandFreqs[(size_t) worst];
                     big (String (w, 1) + " dB", col::warn);
-                    small (u ("Anti-masquage autour de ") + (f >= 1000 ? String (f / 1000, 0) + " kHz" : String ((int) f) + " Hz") + u (" : laisse passer les pistes prioritaires"));
+                    small (u ("Anti-masking around ") + (f >= 1000 ? String (f / 1000, 0) + " kHz" : String ((int) f) + " Hz") + u (": makes way for priority tracks"));
                 }
                 else
                 {
-                    big (u ("Libre"), col::good);
-                    small (u ("Aucun conflit avec les autres pistes reliées"));
+                    big (u ("Clear"), col::good);
+                    small (u ("No conflict with the other linked tracks"));
                 }
             }
             break;
@@ -521,44 +501,33 @@ void TrackEditor::drawCard (Graphics& g, int i)
 }
 
 //==============================================================================
-void TrackEditor::resized()
+void TrackView::resized()
 {
-    linkArea = { 200, 12, 176, 36 };
+    linkArea = { 200, 11, 176, 34 };
     linkZone.setBounds (linkArea);
     instrumentBox.setBounds (388, 18, 166, 28);
     genreBox.setBounds      (562, 18, 166, 28);
-    amountSlider.setBounds  (736, 18, 120, 28);
-    listenBtn.setBounds     (866, 16, 110, 30);
-    bypassBtn.setBounds     (982, 16, 74, 30);
-    helpBtn.setBounds       (1062, 16, 32, 30);
+    amountSlider.setBounds  (736, 18, 112, 28);
+    listenBtn.setBounds     (856, 14, 92, 32);
+    helpBtn.setBounds       (954, 14, 32, 32);
 
-    railArea = { 16, 72, 160, getHeight() - 86 };
-    for (int i = 0; i < NumPages; ++i) rail[i].setBounds (railArea.getX(), railArea.getY() + 22 + i * 46, railArea.getWidth(), 40);
-    paletteBox.setBounds (railArea.getX(), railArea.getBottom() - 28, railArea.getWidth(), 28);
-    vizBox.setBounds     (railArea.getX(), railArea.getBottom() - 80, railArea.getWidth(), 28);
-
-    const int cx = railArea.getRight() + 18, rx = getWidth() - 16 - 250;
-    statusArea = { cx, 72, getWidth() - 16 - cx, 28 };
+    statusArea = { 16, 66, getWidth() - 32, 28 };
     statusZone.setBounds (statusArea);
-    followBtn.setBounds (statusArea.getRight() - 130, statusArea.getY() + 3, 124, 22);
-    tipsBar.setBounds (cx, 106, getWidth() - 16 - cx, 28);
+    bypassBtn.setBounds (statusArea.getRight() - 76, statusArea.getY() + 3, 70, 22);
+    followBtn.setBounds (statusArea.getRight() - 206, statusArea.getY() + 3, 124, 22);
 
-    detectArea = { rx, 146, 250, getHeight() - 160 };
+    tipsBar.setBounds (16, 100, getWidth() - 32, 30);
+
+    const int top = 138, h = 336;
+    spectrum.setBounds (16, top, 680, h);
+    detectArea = { 706, top, getWidth() - 706 - 16, h };
     detectZone.setBounds (detectArea);
-    topArea  = { cx, 172, rx - 12 - cx, 250 };
-    ctrlArea = { cx, topArea.getBottom() + 10, topArea.getWidth(), getHeight() - 14 - topArea.getBottom() - 10 };
-    for (auto* v : std::initializer_list<Component*> { &spectrum, &compViz, &spaceViz, &levelViz }) v->setBounds (topArea);
 
-    // cartes d'information + réglages fins dans le panneau du bas
-    auto r = ctrlArea.reduced (12, 10);
-    auto knobs = r.removeFromLeft (page == PTone ? 0 : (page == PDyn ? 190 : 100));
-    auto knobAt = [&] (Slider& s, int i) { s.setBounds (knobs.getX() + 8 + i * 90, knobs.getY() + 60, 74, 80); };
-    knobAt (gainTrim, 0); knobAt (compThrOfs, 0); knobAt (compForce, 1); knobAt (duckAmt, 0);
-    if (page == PTone) { cards[1] = r.removeFromLeft (220); r.removeFromLeft (8); cards[2] = r; }
-    else for (int i : { 0, 3, 4 }) cards[i] = r;
-    for (int i = 0; i < 5; ++i) cardZones[i].setBounds (cards[i]);
+    const int cy = top + h + 10, ch = getHeight() - cy - 14;
+    const int cw = (getWidth() - 32 - 4 * 8) / 5;
+    for (int i = 0; i < 5; ++i) { cards[i] = { 16 + i * (cw + 8), cy, cw, ch }; cardZones[i].setBounds (cards[i]); }
 
-    auto placePower = [] (TextButton& b, Rectangle<int> a) { b.setBounds (a.getX() + 10, a.getY() + 10, jmin (170, a.getWidth() - 20), 22); };
+    auto placePower = [] (TextButton& b, Rectangle<int> a) { b.setBounds (a.getX() + 10, a.getY() + 10, a.getWidth() - 20, 22); };
     placePower (gainOn, cards[0]); placePower (eqOn, cards[2]); placePower (compOn, cards[3]); placePower (duckOn, cards[4]);
 
     help->setBounds (getLocalBounds());

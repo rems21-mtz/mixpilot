@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "../Shared/ProEQ.h"
 #include <juce_dsp/juce_dsp.h>
 #include "../Shared/DSP.h"
 #include "../Shared/Analysis.h"
@@ -39,13 +40,13 @@ public:
 
     // -------------------------------------------------------------------------
     juce::AudioProcessorValueTreeState apvts;
+    mp::ProEQ proEq;                       // bandes ajoutées à la main
+    mp::ProEqParams proModel { apvts, proEq };
 
     mp::SpectrumAnalyzer inAnalyzer, outAnalyzer;
     mp::LoudnessMeter    inMeter, outMeter;
     mp::PeakHold         truePeak, inputPeak, truePeakReview;
     std::atomic<float>   glueGrDb { 0.0f };
-    std::atomic<float>   bandGrDb[4] {};         // réduction par bande (Dynamique 4 bandes)
-    std::atomic<float>   dynEqGainDb[2] {};      // gain en cours des 2 bandes d'EQ dynamique
 
     // Assistant ---------------------------------------------------------------
     enum class Phase { Idle, WaitTracks, Listening, Verifying, Settling, Done, NoSignal };
@@ -85,7 +86,11 @@ public:
     juce::StringArray getTips() const;
     mp::MixReview buildReview() const;   // révision complète du mix (pistes + global)
 
-    float eqResponseDb (float f) const;
+    float eqResponseDb (float f) const { return eq.responseDb (f); }
+    float getBandFreq (int band) const { return mp::octaveEQFreq (band) * std::exp2 (eqShiftParams[band]->load()); }
+    float getBandGainDb (int band) const { return eqGainParams[band]->load(); }
+    // valeur proposée par la dernière analyse (0 dB tant que l'Assistant n'a pas tourné)
+    float getAnalysisBandGainDb (int band) const { return lastLearn.valid ? lastCorrection.eqDb[(size_t) band] : 0.0f; }
     float getLimiterGr() const { return limiter.gainReductionDb.load(); }
     double getCurrentSampleRate() const { return currentSR; }
 
@@ -104,21 +109,18 @@ private:
     int    maxBlock  = 512;
 
     mp::SmoothEQ<11> eq;
-    // Dynamique 4 bandes : séparateurs Linkwitz-Riley 4e ordre, compensés en phase (passe-tout)
-    juce::dsp::LinkwitzRileyFilter<float> lp1, hp1, lp2, hp2, lp3, hp3, ap2a, ap3a, ap3b;
-    mp::Compressor comps[4];
-    juce::AudioBuffer<float> bands[4], dryDelayBuf;
-    float xf[3] { -1, -1, -1 };
-    // EQ dynamique (2 bandes, stéréo / centre / côtés)
-    struct DynBand { mp::BiquadCoeffs hp, lp, peak; mp::BiquadState scHp, scLp, st[2]; float env = 0, gainDb = 0, freq = -1, q = -1; };
-    DynBand deq[2];
-    // Image 3 bandes (sur le signal côté)
-    juce::dsp::LinkwitzRileyFilter<float> sLp1, sHp1, sLp2, sHp2, sAp2;
-    // Saturation par bande (dans le domaine suréchantillonné)
-    juce::dsp::LinkwitzRileyFilter<float> oLp1, oHp1, oLp2, oHp2, oAp2;
-    float dcX[2] {}, dcY[2] {};
-    int osOrder = 2;
-    mp::Dither dither;
+    std::atomic<float>* eqGainParams[mp::kBands] {};
+    std::atomic<float>* eqShiftParams[mp::kBands] {};
+    juce::dsp::LinkwitzRileyFilter<float> lp1, hp1, lp2, hp2, ap2;
+    mp::Compressor compLow, compMid, compHigh;
+    // Glue : les bandes ne servent qu'à la détection ; la réduction est appliquée au signal complet
+    // (gain + deux étagères), donc aucun décalage de phase au repos et un équilibre tonal conservé
+    mp::BiquadCoeffs glueLowC, glueHighC;
+    mp::BiquadState  glueLowS[2], glueHighS[2];
+    float glueAccL = 0, glueAccM = 0, glueAccH = 0, glueTiltL = 0, glueTiltH = 0, glueMid = 0, glueMidPrev = 0;
+    float glueLowDb = 0, glueHighDb = 0;
+    int   glueCount = 0;
+    juce::AudioBuffer<float> bandLow, bandMid, bandHigh, dryDelayBuf;
     mp::BiquadState sideHp; mp::BiquadCoeffs sideHpCoeffs; float sideHpFreq = -1;
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampler;
     mp::LookaheadLimiter limiter, safetyLimiter;          // 2e étage : rattrape les micro-dépassements

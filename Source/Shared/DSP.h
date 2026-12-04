@@ -24,7 +24,7 @@ namespace mp
     {
         double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
 
-        enum Type { Peak, LowShelf, HighShelf, HighPass, LowPass };
+        enum Type { Peak, LowShelf, HighShelf, HighPass, LowPass, Notch, BandPass };
 
         static BiquadCoeffs make (Type type, double sr, double f, double q, double gainDb)
         {
@@ -66,6 +66,14 @@ namespace mp
                 }
                 case HighPass:
                     b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = (1 + cw) / 2;
+                    a0 = 1 + alpha;    a1 = -2 * cw;   a2 = 1 - alpha;
+                    break;
+                case Notch:
+                    b0 = 1;            b1 = -2 * cw;   b2 = 1;
+                    a0 = 1 + alpha;    a1 = -2 * cw;   a2 = 1 - alpha;
+                    break;
+                case BandPass:
+                    b0 = alpha;        b1 = 0;         b2 = -alpha;
                     a0 = 1 + alpha;    a1 = -2 * cw;   a2 = 1 - alpha;
                     break;
                 case LowPass:
@@ -198,18 +206,48 @@ namespace mp
         BiquadState state[2][N];
     };
 
-    // Filtres de "match EQ" sur les 10 bandes d'octave
+    // Fréquence de base d'une bande du match EQ (les extrêmes sont des shelves)
+    inline float octaveEQFreq (int b)
+    {
+        return b == 0 ? 50.0f : (b == kBands - 1 ? 11000.0f : kBandFreqs[(size_t) b]);
+    }
+
+    // Déplacement manuel maximal d'une bande (en octaves, de part et d'autre)
+    constexpr float kMaxBandShiftOct = 0.75f;
+
+    // Filtres de "match EQ" sur les 10 bandes d'octave (shiftOct : décalage manuel de chaque bande)
     template <int N>
-    inline void configureOctaveEQ (SmoothEQ<N>& eq, int firstIndex, const Bands& gains, bool enabled = true)
+    inline void configureOctaveEQ (SmoothEQ<N>& eq, int firstIndex, const Bands& gains, bool enabled = true, const Bands& shiftOct = {})
     {
         static_assert (N >= kBands, "EQ too small");
         for (int b = 0; b < kBands; ++b)
         {
             const auto type = b == 0 ? BiquadCoeffs::LowShelf : (b == kBands - 1 ? BiquadCoeffs::HighShelf : BiquadCoeffs::Peak);
-            const float f   = b == 0 ? 50.0f : (b == kBands - 1 ? 11000.0f : kBandFreqs[(size_t) b]);
+            const float f   = juce::jlimit (20.0f, 20000.0f, octaveEQFreq (b) * std::exp2 (shiftOct[(size_t) b]));
             const float q   = b == 0 || b == kBands - 1 ? 0.7f : 1.1f;
             eq.setBand (firstIndex + b, type, f, q, gains[(size_t) b], enabled);
         }
+    }
+
+    // Gains de l'EQ par octave qui donnent vraiment "want" au centre de chaque bande :
+    // les cloches voisines se recouvrent, sans compensation la correction réelle dépasse la demande.
+    inline Bands fitOctaveEQ (const Bands& want, float lo = -6.0f, float hi = 6.0f)
+    {
+        constexpr double sr = 48000.0;
+        Bands g = want;
+        for (int it = 0; it < 12; ++it)
+        {
+            Bands resp {};
+            for (int b = 0; b < kBands; ++b)
+            {
+                const auto type = b == 0 ? BiquadCoeffs::LowShelf : (b == kBands - 1 ? BiquadCoeffs::HighShelf : BiquadCoeffs::Peak);
+                const auto c = BiquadCoeffs::make (type, sr, octaveEQFreq (b), b == 0 || b == kBands - 1 ? 0.7 : 1.1, g[(size_t) b]);
+                for (int k = 0; k < kBands; ++k) resp[(size_t) k] += (float) c.magnitudeDb (kBandFreqs[(size_t) k], sr);
+            }
+            for (int k = 0; k < kBands; ++k)
+                g[(size_t) k] = juce::jlimit (lo, hi, g[(size_t) k] + 0.6f * (want[(size_t) k] - resp[(size_t) k]));
+        }
+        return g;
     }
 
     // -------------------------------------------------------------------------
@@ -220,9 +258,6 @@ namespace mp
     public:
         void prepare (double sampleRate) { sr = sampleRate; env = 0.0f; ms = 0.0f; updateTimes(); }
         void setRms (bool useRms) { rms = useRms; }
-        // Anticipation : le gain est calculé sur le signal "en avance" et appliqué au signal retardé (à appeler dans prepare)
-        void setLookahead (int samples) { laLen = std::max (0, samples); la.assign ((size_t) (2 * laLen), 0.0f); laPos = 0; }
-        int  getLookahead() const       { return laLen; }
 
         void setParams (float thresholdDb, float ratio_, float attackMs, float releaseMs, float kneeDb = 6.0f, float makeupDb = 0.0f)
         {
@@ -255,16 +290,19 @@ namespace mp
                 if (rms) { ms = peak * peak + rmsCoeff * (ms - peak * peak); level = std::sqrt (ms) * 1.414f; }
                 const float g  = computeGain (gainToDb (level));
                 const float ga = (1.0f + amount * (g - 1.0f)) * (1.0f + amount * (makeup - 1.0f));
-                for (int ch = 0; ch < nCh; ++ch)
-                {
-                    float& x = buf.getWritePointer (ch)[n];
-                    if (laLen > 0) { float& slot = la[(size_t) (ch * laLen + laPos)]; const float d = slot; slot = x; x = d; }
-                    x *= ga;
-                }
-                if (laLen > 0) laPos = (laPos + 1) % laLen;
+                for (int ch = 0; ch < nCh; ++ch) buf.getWritePointer (ch)[n] *= ga;
                 maxGr = std::max (maxGr, env * amount);
             }
             gainReductionDb.store (maxGr);
+        }
+
+        // Détection seule : met à jour l'enveloppe et renvoie la réduction (dB, >= 0) sans toucher au signal
+        inline float detectDb (float peak) noexcept
+        {
+            float level = peak;
+            if (rms) { ms = peak * peak + rmsCoeff * (ms - peak * peak); level = std::sqrt (ms) * 1.414f; }
+            computeGain (gainToDb (level));
+            return env;
         }
 
         float getEnvDb() const { return env; }
@@ -284,7 +322,6 @@ namespace mp
         float threshold = 0.0f, ratio = 1.0f, knee = 6.0f, makeup = 1.0f;
         float attMs = 10.0f, relMs = 100.0f, attCoeff = 0.0f, relCoeff = 0.0f;
         float env = 0.0f;
-        std::vector<float> la; int laLen = 0, laPos = 0;
     };
 
     // -------------------------------------------------------------------------
@@ -301,20 +338,15 @@ namespace mp
             delay.assign ((size_t) (nCh * L), 0.0f);
                         boxRing.assign ((size_t) L, 1.0f);
             dqIdx.assign ((size_t) L + 2, 0); dqVal.assign ((size_t) L + 2, 1.0f);
-            dqHead = dqTail = 0; pos = 0; t = 0; boxSum = (double) L; rel = 1.0f;
+            dqHead = dqTail = 0; pos = 0; t = 0; boxSum = (double) L; rel = 1.0f; slow = 1.0f;
+            slowAtt = std::exp (-1.0f / (float) (0.300 * sr));
+            slowRel = std::exp (-1.0f / (float) (1.000 * sr));
             setRelease (relMs);
         }
 
         int getLatency() const { return L; }
         void setCeiling (float db) { ceiling = dbToGain (db); }
-        void setRelease (float ms)
-        {
-            relMs = ms;
-            auto k = [this] (float t) { return std::exp (-1.0f / (float) (std::max (1.0f, t) * 0.001 * sr)); };
-            relCoeff = k (ms); fastCoeff = k (ms * 0.3f); slowCoeff = k (ms * 2.0f); avgCoeff = k (400.0f);
-        }
-        // Relâchement auto : rapide après une crête isolée, lent quand la réduction est continue (moins de pompage)
-        void setAutoRelease (bool on) { autoRel = on; }
+        void setRelease (float ms)  { relMs = ms; relCoeff = std::exp (-1.0f / (float) (std::max (1.0f, ms) * 0.001 * sr)); }
 
         // Traite des pointeurs de canaux (sur place). "level" (optionnel) = crête true peak par échantillon
         void process (float* const* ch, int numSamples, const float* level = nullptr)
@@ -335,10 +367,12 @@ namespace mp
                 while (dqIdx[(size_t) dqHead] <= t - L - 1) dqHead = (dqHead + 1) % (int) dqVal.size();
                 const float held = dqVal[(size_t) dqHead];
 
-                // Attaque instantanée, relâchement progressif
-                const float rc = ! autoRel ? relCoeff : (rel < avgGain - 1.0e-4f ? fastCoeff : slowCoeff);
-                rel = held < rel ? held : held + rc * (rel - held);
-                avgGain = rel + avgCoeff * (avgGain - rel);
+                // Attaque instantanée. Relâchement en deux temps : rapide vers le niveau "de fond" (slow),
+                // qui suit lui-même lentement la réduction moyenne. Une crête isolée se relâche vite,
+                // une réduction soutenue reste stable (pas de pompage ni de modulation dans les aigus).
+                const float target = held - slowMix * std::max (0.0f, held - slow);
+                rel = held < rel ? held : target + relCoeff * (rel - target);
+                slow = held < slow ? held + slowAtt * (slow - held) : held + slowRel * (slow - held);
 
                 // Moyenne glissante sur L échantillons
                 boxSum += rel - boxRing[(size_t) pos];
@@ -365,39 +399,11 @@ namespace mp
         int L = 64, nCh = 2, pos = 0;
         int64_t t = 0;
         float ceiling = 1.0f, rel = 1.0f, relMs = 100.0f, relCoeff = 0.99f;
-        float fastCoeff = 0.99f, slowCoeff = 0.99f, avgCoeff = 0.999f, avgGain = 1.0f;
-        bool autoRel = false;
+        float slow = 1.0f, slowAtt = 0.9999f, slowRel = 0.9999f, slowMix = 1.0f;
         double boxSum = 0;
         std::vector<float> delay, boxRing, dqVal;
         std::vector<int64_t> dqIdx;
         int dqHead = 0, dqTail = 0;
-    };
-
-    // -------------------------------------------------------------------------
-    //  Dither TPDF : quantifie à "bits" bits avec un bruit triangulaire ;
-    //  "shape" repousse le bruit vers les aigus (moins audible).
-    // -------------------------------------------------------------------------
-    class Dither
-    {
-    public:
-        void reset() { err[0] = err[1] = 0.0f; }
-        void process (float* const* ch, int nCh, int n, int bits, bool shape)
-        {
-            if (bits <= 0) return;
-            const float lsb = std::ldexp (1.0f, -(bits - 1));
-            for (int c = 0; c < std::min (2, nCh); ++c)
-                for (int i = 0; i < n; ++i)
-                {
-                    const float v = ch[c][i] - (shape ? err[c] : 0.0f);
-                    const float d = (rnd.nextFloat() - rnd.nextFloat()) * lsb;
-                    const float q = std::round ((v + d) / lsb) * lsb;
-                    err[c] = q - v;
-                    ch[c][i] = q;
-                }
-        }
-    private:
-        juce::Random rnd;
-        float err[2] {};
     };
 
     // -------------------------------------------------------------------------
