@@ -220,6 +220,9 @@ namespace mp
     public:
         void prepare (double sampleRate) { sr = sampleRate; env = 0.0f; ms = 0.0f; updateTimes(); }
         void setRms (bool useRms) { rms = useRms; }
+        // Anticipation : le gain est calculé sur le signal "en avance" et appliqué au signal retardé (à appeler dans prepare)
+        void setLookahead (int samples) { laLen = std::max (0, samples); la.assign ((size_t) (2 * laLen), 0.0f); laPos = 0; }
+        int  getLookahead() const       { return laLen; }
 
         void setParams (float thresholdDb, float ratio_, float attackMs, float releaseMs, float kneeDb = 6.0f, float makeupDb = 0.0f)
         {
@@ -252,7 +255,13 @@ namespace mp
                 if (rms) { ms = peak * peak + rmsCoeff * (ms - peak * peak); level = std::sqrt (ms) * 1.414f; }
                 const float g  = computeGain (gainToDb (level));
                 const float ga = (1.0f + amount * (g - 1.0f)) * (1.0f + amount * (makeup - 1.0f));
-                for (int ch = 0; ch < nCh; ++ch) buf.getWritePointer (ch)[n] *= ga;
+                for (int ch = 0; ch < nCh; ++ch)
+                {
+                    float& x = buf.getWritePointer (ch)[n];
+                    if (laLen > 0) { float& slot = la[(size_t) (ch * laLen + laPos)]; const float d = slot; slot = x; x = d; }
+                    x *= ga;
+                }
+                if (laLen > 0) laPos = (laPos + 1) % laLen;
                 maxGr = std::max (maxGr, env * amount);
             }
             gainReductionDb.store (maxGr);
@@ -275,6 +284,7 @@ namespace mp
         float threshold = 0.0f, ratio = 1.0f, knee = 6.0f, makeup = 1.0f;
         float attMs = 10.0f, relMs = 100.0f, attCoeff = 0.0f, relCoeff = 0.0f;
         float env = 0.0f;
+        std::vector<float> la; int laLen = 0, laPos = 0;
     };
 
     // -------------------------------------------------------------------------
@@ -297,7 +307,14 @@ namespace mp
 
         int getLatency() const { return L; }
         void setCeiling (float db) { ceiling = dbToGain (db); }
-        void setRelease (float ms)  { relMs = ms; relCoeff = std::exp (-1.0f / (float) (std::max (1.0f, ms) * 0.001 * sr)); }
+        void setRelease (float ms)
+        {
+            relMs = ms;
+            auto k = [this] (float t) { return std::exp (-1.0f / (float) (std::max (1.0f, t) * 0.001 * sr)); };
+            relCoeff = k (ms); fastCoeff = k (ms * 0.3f); slowCoeff = k (ms * 2.0f); avgCoeff = k (400.0f);
+        }
+        // Relâchement auto : rapide après une crête isolée, lent quand la réduction est continue (moins de pompage)
+        void setAutoRelease (bool on) { autoRel = on; }
 
         // Traite des pointeurs de canaux (sur place). "level" (optionnel) = crête true peak par échantillon
         void process (float* const* ch, int numSamples, const float* level = nullptr)
@@ -319,7 +336,9 @@ namespace mp
                 const float held = dqVal[(size_t) dqHead];
 
                 // Attaque instantanée, relâchement progressif
-                rel = held < rel ? held : held + relCoeff * (rel - held);
+                const float rc = ! autoRel ? relCoeff : (rel < avgGain - 1.0e-4f ? fastCoeff : slowCoeff);
+                rel = held < rel ? held : held + rc * (rel - held);
+                avgGain = rel + avgCoeff * (avgGain - rel);
 
                 // Moyenne glissante sur L échantillons
                 boxSum += rel - boxRing[(size_t) pos];
@@ -346,10 +365,39 @@ namespace mp
         int L = 64, nCh = 2, pos = 0;
         int64_t t = 0;
         float ceiling = 1.0f, rel = 1.0f, relMs = 100.0f, relCoeff = 0.99f;
+        float fastCoeff = 0.99f, slowCoeff = 0.99f, avgCoeff = 0.999f, avgGain = 1.0f;
+        bool autoRel = false;
         double boxSum = 0;
         std::vector<float> delay, boxRing, dqVal;
         std::vector<int64_t> dqIdx;
         int dqHead = 0, dqTail = 0;
+    };
+
+    // -------------------------------------------------------------------------
+    //  Dither TPDF : quantifie à "bits" bits avec un bruit triangulaire ;
+    //  "shape" repousse le bruit vers les aigus (moins audible).
+    // -------------------------------------------------------------------------
+    class Dither
+    {
+    public:
+        void reset() { err[0] = err[1] = 0.0f; }
+        void process (float* const* ch, int nCh, int n, int bits, bool shape)
+        {
+            if (bits <= 0) return;
+            const float lsb = std::ldexp (1.0f, -(bits - 1));
+            for (int c = 0; c < std::min (2, nCh); ++c)
+                for (int i = 0; i < n; ++i)
+                {
+                    const float v = ch[c][i] - (shape ? err[c] : 0.0f);
+                    const float d = (rnd.nextFloat() - rnd.nextFloat()) * lsb;
+                    const float q = std::round ((v + d) / lsb) * lsb;
+                    err[c] = q - v;
+                    ch[c][i] = q;
+                }
+        }
+    private:
+        juce::Random rnd;
+        float err[2] {};
     };
 
     // -------------------------------------------------------------------------

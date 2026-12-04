@@ -55,6 +55,12 @@ namespace
             { u ("Suivre Master"),
               u ("Activé : la piste applique sa part de correction du mix demandée par le Master (le curseur RÉPARTITION du Master règle cette part).\n"
                  "Désactivé : la piste ne se corrige que pour elle-même.") },
+            { u ("Réglages fins"),
+              u ("GAIN FIN (page Niveau) : ajoute ou retire du volume par-dessus le gain automatique.\n"
+                 "SEUIL et FORCE (page Dynamique) : compriment plus tôt ou plus tard, plus ou moins que l'automatique.\n"
+                 "FORCE (page Espace) : dose du ducking sous le kick ou du creusement sous la voix (100 % = automatique).") },
+            { u ("Affichage"),
+              u ("VISUALISATION : Histo, Histo 3D, Grains, Oscilloscope ou Onde de choc. COULEURS : 5 palettes néon, communes à MixPilot Master et Track.") },
             { u ("Bypass"),
               u ("Coupe tout le traitement de cette piste (pratique pour comparer).") },
             { u ("Conseils"),
@@ -65,6 +71,8 @@ namespace
 
 TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (p)
 {
+    applyPalette (uiSettings().getIntValue ("palette", 0));
+    look.refresh();
     setLookAndFeel (&look);
     auto& vts = proc.apvts;
 
@@ -91,7 +99,7 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
 
     amountSlider.setSliderStyle (Slider::LinearHorizontal);
     amountSlider.setTextBoxStyle (Slider::TextBoxRight, false, 44, 18);
-    amountSlider.setColour (Slider::trackColourId, col::accent2);
+    setRole (amountSlider, 0);
     amountSlider.setColour (Slider::backgroundColourId, col::border);
     amountSlider.setColour (Slider::thumbColourId, col::text);
     amountSlider.setColour (Slider::textBoxOutlineColourId, Colours::transparentBlack);
@@ -100,7 +108,7 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
     amountAtt = std::make_unique<SA> (vts, "amount", amountSlider);
 
     listenBtn.setButtonText (u ("ÉCOUTER"));
-    listenBtn.setColour (TextButton::buttonColourId, col::accent2.darker (0.35f));
+    setRole (listenBtn, 0);
     listenBtn.setTooltip (u ("Analyse cette piste pendant 8 s (elle doit jouer). L'ASSISTANT du Master le fait pour toutes les pistes d'un coup."));
     listenBtn.onClick = [this] { proc.startListening (8); };
     addAndMakeVisible (listenBtn);
@@ -110,32 +118,68 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
     addAndMakeVisible (helpBtn);
 
     stylePower (bypassBtn);
-    bypassBtn.setColour (TextButton::buttonOnColourId, col::bad);
+    setRole (bypassBtn, 6);
     bypassBtn.setTooltip (u ("Coupe tout le traitement de cette piste."));
     addAndMakeVisible (bypassBtn);
     buttonAtt.push_back (std::make_unique<BA> (vts, "bypass", bypassBtn));
 
     followBtn.setButtonText ("SUIVRE MASTER");
     stylePower (followBtn);
-    followBtn.setColour (TextButton::buttonOnColourId, col::purple.darker (0.35f));
+    setRole (followBtn, 7);
     followBtn.setTooltip (u ("Applique la part de correction du mix demandée par le Master (barres violettes). Désactivé : la piste ne se corrige que pour elle-même."));
     addAndMakeVisible (followBtn);
     buttonAtt.push_back (std::make_unique<BA> (vts, "followMaster", followBtn));
 
-    struct P { TextButton* b; const char* id; const char* tip; };
+    struct P { TextButton* b; const char* id; const char* tip; int role, page; };
     P powers[] = {
-        { &gainOn, "gainOn", "Active/désactive le gain de placement." },
-        { &eqOn,   "eqOn",   "Active/désactive l'EQ et le coupe-bas (y compris la part demandée par le Master)." },
-        { &compOn, "compOn", "Active/désactive la compression." },
-        { &duckOn, "duckOn", "Active/désactive le ducking (basse sous le kick, instru complète sous la voix)." } };
+        { &gainOn, "gainOn", "Active/désactive le gain de placement.", 8, PLevel },
+        { &eqOn,   "eqOn",   "Active/désactive l'EQ et le coupe-bas (y compris la part demandée par le Master).", 1, PTone },
+        { &compOn, "compOn", "Active/désactive la compression.", 2, PDyn },
+        { &duckOn, "duckOn", "Active/désactive le ducking (basse sous le kick, instru complète sous la voix).", 3, PSpace } };
     for (auto& pw : powers)
     {
         stylePower (*pw.b);
-        pw.b->setColour (TextButton::buttonOnColourId, col::accent2.darker (0.25f));
+        setRole (*pw.b, pw.role);
         pw.b->setTooltip (u (pw.tip));
         addAndMakeVisible (*pw.b);
+        pageComps[pw.page].push_back (pw.b);
         buttonAtt.push_back (std::make_unique<BA> (vts, pw.id, *pw.b));
     }
+    for (int i = 0; i < 5; ++i) pageComps[i == 0 ? PLevel : (i <= 2 ? PTone : (i == 3 ? PDyn : PSpace))].push_back (&cardZones[i]);
+
+    // Rail + affichage
+    const char* railNames[] = { "Tonalité", "Dynamique", "Espace", "Niveau" };
+    const int railRoles[] = { 1, 2, 3, 8 };
+    for (int i = 0; i < NumPages; ++i)
+    {
+        rail[i].setButtonText (u (railNames[i]));
+        rail[i].getProperties().set ("rail", true);
+        setRole (rail[i], railRoles[i]);
+        rail[i].setRadioGroupId (77); rail[i].setClickingTogglesState (true);
+        rail[i].onClick = [this, i] { showPage (i); };
+        addAndMakeVisible (rail[i]);
+    }
+    vizBox.addItemList (DynViz::modeNames(), 1);
+    vizBox.setTooltip (u ("Visualisation de la dynamique : Histo, Histo 3D, Grains, Oscilloscope ou Onde de choc."));
+    vizBox.onChange = [this] { const int m = vizBox.getSelectedItemIndex(); for (auto* v : { &compViz, &spaceViz, &levelViz }) v->mode = m; uiSettings().setValue ("viz", m); };
+    for (int i = 0; i < numPalettes; ++i) paletteBox.addItem (u (palette (i).name), i + 1);
+    paletteBox.setTooltip (u ("Couleurs de l'interface (commun à Master et Track)."));
+    paletteBox.onChange = [this] { const int i = paletteBox.getSelectedItemIndex(); uiSettings().setValue ("palette", i); applyPalette (i); look.refresh(); sendLookAndFeelChange(); repaint(); };
+    addAndMakeVisible (vizBox); addAndMakeVisible (paletteBox);
+
+    compViz.setChannels ({ "COMPRESSION" }, { 2 });
+    spaceViz.setChannels ({ "SOUS LE KICK", "SOUS LA VOIX" }, { 3, 7 });
+    levelViz.setChannels ({ "NIVEAU DE SORTIE" }, { 8 });
+    compViz.setTooltip (u ("Réduction de gain de la compression, en direct."));
+    spaceViz.setTooltip (u ("Place faite en direct : ducking sous le kick (basse) ou creusement sous la voix (instru complète)."));
+    levelViz.setTooltip (u ("Niveau court terme de la piste après MixPilot."));
+    for (auto [v, pg] : { std::pair<DynViz*, int> { &compViz, PDyn }, { &spaceViz, PSpace }, { &levelViz, PLevel } })
+    { addAndMakeVisible (v); pageComps[pg].push_back (v); }
+
+    addKnob (gainTrim,   "gainTrim",   "GAIN FIN", u ("Ajoute ou retire du volume par-dessus le gain automatique."), 8, PLevel);
+    addKnob (compThrOfs, "compThrOfs", "SEUIL",    u ("Décale le seuil de compression : négatif = compresse plus tôt."), 2, PDyn);
+    addKnob (compForce,  "compForce",  "FORCE",    u ("Plus (> 100 %) ou moins (< 100 %) de compression que l'automatique."), 2, PDyn);
+    addKnob (duckAmt,    "duckAmt",    "FORCE",    u ("Dose du ducking sous le kick ou du creusement sous la voix (100 % = automatique)."), 3, PSpace);
 
     addAndMakeVisible (tipsBar);
 
@@ -144,12 +188,36 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
     spectrum.caption = u ("AVANT (gris) · APRÈS (bleu) · FORME IDÉALE (pointillés) · CORRECTION (vert)");
     spectrum.setTooltip (u ("Gris = avant MixPilot, bleu = après, pointillés = forme idéale de l'instrument, vert = courbe d'EQ appliquée."));
     addAndMakeVisible (spectrum);
+    pageComps[PTone].push_back (&spectrum);
 
     help = std::make_unique<HelpOverlay> (u ("Guide de MixPilot Track"), trackHelp());
     addChildComponent (*help);
 
-    setSize (1000, 610);
+    vizBox.setSelectedItemIndex (uiSettings().getIntValue ("viz", DynViz::Grains), sendNotification);
+    paletteBox.setSelectedItemIndex (uiSettings().getIntValue ("palette", 0), dontSendNotification);
+    setSize (1100, 700);
+    rail[PTone].setToggleState (true, dontSendNotification);
+    showPage (PTone);
     startTimerHz (30);
+}
+
+void TrackEditor::addKnob (Slider& s, const char* id, const String& title, const String& tip, int role, int pg)
+{
+    setupKnob (s, role);
+    s.setTooltip (tip);
+    addAndMakeVisible (s);
+    pageComps[pg].push_back (&s);
+    titles.push_back ({ &s, title });
+    sliderAtt.push_back (std::make_unique<SA> (proc.apvts, id, s));
+}
+
+void TrackEditor::showPage (int p)
+{
+    page = p;
+    for (int i = 0; i < NumPages; ++i)
+        for (auto* c : pageComps[i]) c->setVisible (i == p);
+    resized();
+    repaint();
 }
 
 TrackEditor::~TrackEditor()
@@ -172,6 +240,18 @@ void TrackEditor::timerCallback()
     duckGr = jmax (proc.getDuckGr(), duckGr * 0.85f);
     vDuckGr = jmax (proc.getVoiceDuckGr(), vDuckGr * 0.85f);
     tipsBar.setTips (proc.getTips());
+    auto grTxt = [] (float gr) { return (gr >= 0.05f ? "-" : "") + String (gr, 1) + " dB"; };
+    if (page == PDyn)   { compViz.setValue (0, compGr / 8.0f, grTxt (compGr)); compViz.tick(); }
+    if (page == PSpace) { spaceViz.setValue (0, duckGr / 6.0f, grTxt (duckGr)); spaceViz.setValue (1, vDuckGr / 4.0f, grTxt (vDuckGr)); spaceViz.tick(); }
+    if (page == PLevel) { levelViz.setValue (0, (outShort + 40.0f) / 40.0f, outShort > -69 ? String (outShort, 1) + " LUFS" : String ("--")); levelViz.tick(); }
+    {
+        const char* onIds[] = { "eqOn", "compOn", "duckOn", "gainOn" };
+        for (int i = 0; i < NumPages; ++i)
+        {
+            const bool active = proc.apvts.getRawParameterValue (onIds[i])->load() > 0.5f;
+            if ((bool) rail[i].getProperties().getWithDefault ("active", true) != active) { rail[i].getProperties().set ("active", active); rail[i].repaint(); }
+        }
+    }
 
     const bool listening = proc.getPhase() == TrackProcessor::Phase::Listening;
     listenBtn.setButtonText (listening ? u ("ÉCOUTE…") : u ("ÉCOUTER"));
@@ -179,24 +259,46 @@ void TrackEditor::timerCallback()
     followBtn.setEnabled (proc.isLinked());
     repaint (0, 0, getWidth(), spectrum.getY());
     repaint (detectArea);
-    for (auto& c : cards) repaint (c);
+    repaint (ctrlArea);
 }
 
 //==============================================================================
 void TrackEditor::paint (Graphics& g)
 {
-    g.fillAll (col::bg);
+    g.setGradientFill (ColourGradient (col::panel, 0, 0, col::bg, (float) getWidth() * 0.4f, (float) getHeight() * 0.6f, false));
+    g.fillAll();
 
-    g.setColour (col::panel); g.fillRect (0, 0, getWidth(), 56);
-    g.setColour (col::border); g.drawHorizontalLine (56, 0, (float) getWidth());
-    g.setFont (font (20.0f, true));
-    g.setColour (col::text);   g.drawText ("MIXPILOT", 18, 12, 110, 32, Justification::centredLeft);
-    g.setColour (col::accent2); g.drawText ("TRACK", 122, 12, 80, 32, Justification::centredLeft);
+    g.setColour (col::border); g.drawHorizontalLine (60, 0, (float) getWidth());
+    g.setFont (font (21.0f, true));
+    g.setColour (col::text);   g.drawText ("MIX", 18, 14, 50, 32, Justification::centredLeft);
+    g.setColour (col::accent.withAlpha (0.3f)); g.drawText ("PILOT", 60, 15, 80, 32, Justification::centredLeft);
+    g.setColour (col::accent); g.drawText ("PILOT", 59, 14, 80, 32, Justification::centredLeft);
+    g.setFont (font (11.0f)); g.setColour (col::textDim);
+    g.drawText ("TRACK", 134, 14, 60, 32, Justification::centredLeft);
+
+    g.setFont (font (10.0f, true)); g.setColour (col::textDim);
+    g.drawText ("TRAITEMENT", railArea.getX() + 6, railArea.getY(), 120, 14, Justification::left);
+    g.drawText ("VISUALISATION", vizBox.getX(), vizBox.getY() - 16, 140, 14, Justification::left);
+    g.drawText ("COULEURS", paletteBox.getX(), paletteBox.getY() - 16, 140, 14, Justification::left);
+    g.setColour (col::border); g.drawVerticalLine (railArea.getRight() + 6, 68, (float) getHeight() - 14);
+    {
+        const char* pageTitle[] = { "TONALITÉ", "DYNAMIQUE", "ESPACE", "NIVEAU" };
+        const int roles[] = { 1, 2, 3, 8 };
+        g.setFont (font (15.0f, true)); g.setColour (roleColour (roles[page]));
+        g.drawText (u (pageTitle[page]), topArea.getX(), topArea.getY() - 24, 300, 18, Justification::left);
+        drawPanel (g, ctrlArea);
+    }
+    for (auto& [c, t] : titles)
+        if (c->isVisible())
+        {
+            g.setColour (col::textDim); g.setFont (font (9.5f, true));
+            g.drawText (t, c->getX() - 12, c->getY() - 14, c->getWidth() + 24, 12, Justification::centred);
+        }
 
     {
         auto r = linkArea.toFloat();
         const bool linked = proc.isLinked();
-        g.setColour (col::panelHi); g.fillRoundedRectangle (r, 6);
+        g.setColour (col::panelHi); g.fillRoundedRectangle (r, r.getHeight() * 0.5f);
         g.setColour (linked ? col::good : col::textDim);
         g.fillEllipse (r.getX() + 10, r.getCentreY() - 4, 8, 8);
         g.setFont (font (11.0f, true)); g.setColour (col::text);
@@ -229,7 +331,7 @@ void TrackEditor::paint (Graphics& g)
     }
 
     drawDetection (g, detectArea);
-    for (int i = 0; i < 5; ++i) drawCard (g, i);
+    for (int i = 0; i < 5; ++i) if (cardZones[i].isVisible()) drawCard (g, i);
 }
 
 void TrackEditor::drawDetection (Graphics& g, Rectangle<int> area)
@@ -276,7 +378,6 @@ void TrackEditor::drawDetection (Graphics& g, Rectangle<int> area)
 void TrackEditor::drawCard (Graphics& g, int i)
 {
     auto area = cards[i];
-    drawPanel (g, area);
     auto r = area.reduced (12, 10);
     r.removeFromTop (30);
 
@@ -422,31 +523,42 @@ void TrackEditor::drawCard (Graphics& g, int i)
 //==============================================================================
 void TrackEditor::resized()
 {
-    linkArea = { 200, 11, 176, 34 };
+    linkArea = { 200, 12, 176, 36 };
     linkZone.setBounds (linkArea);
     instrumentBox.setBounds (388, 18, 166, 28);
     genreBox.setBounds      (562, 18, 166, 28);
-    amountSlider.setBounds  (736, 18, 112, 28);
-    listenBtn.setBounds     (856, 14, 92, 32);
-    helpBtn.setBounds       (954, 14, 32, 32);
+    amountSlider.setBounds  (736, 18, 120, 28);
+    listenBtn.setBounds     (866, 16, 110, 30);
+    bypassBtn.setBounds     (982, 16, 74, 30);
+    helpBtn.setBounds       (1062, 16, 32, 30);
 
-    statusArea = { 16, 66, getWidth() - 32, 28 };
+    railArea = { 16, 72, 160, getHeight() - 86 };
+    for (int i = 0; i < NumPages; ++i) rail[i].setBounds (railArea.getX(), railArea.getY() + 22 + i * 46, railArea.getWidth(), 40);
+    paletteBox.setBounds (railArea.getX(), railArea.getBottom() - 28, railArea.getWidth(), 28);
+    vizBox.setBounds     (railArea.getX(), railArea.getBottom() - 80, railArea.getWidth(), 28);
+
+    const int cx = railArea.getRight() + 18, rx = getWidth() - 16 - 250;
+    statusArea = { cx, 72, getWidth() - 16 - cx, 28 };
     statusZone.setBounds (statusArea);
-    bypassBtn.setBounds (statusArea.getRight() - 76, statusArea.getY() + 3, 70, 22);
-    followBtn.setBounds (statusArea.getRight() - 206, statusArea.getY() + 3, 124, 22);
+    followBtn.setBounds (statusArea.getRight() - 130, statusArea.getY() + 3, 124, 22);
+    tipsBar.setBounds (cx, 106, getWidth() - 16 - cx, 28);
 
-    tipsBar.setBounds (16, 100, getWidth() - 32, 30);
-
-    const int top = 138, h = 236;
-    spectrum.setBounds (16, top, 680, h);
-    detectArea = { 706, top, getWidth() - 706 - 16, h };
+    detectArea = { rx, 146, 250, getHeight() - 160 };
     detectZone.setBounds (detectArea);
+    topArea  = { cx, 172, rx - 12 - cx, 250 };
+    ctrlArea = { cx, topArea.getBottom() + 10, topArea.getWidth(), getHeight() - 14 - topArea.getBottom() - 10 };
+    for (auto* v : std::initializer_list<Component*> { &spectrum, &compViz, &spaceViz, &levelViz }) v->setBounds (topArea);
 
-    const int cy = top + h + 10, ch = getHeight() - cy - 14;
-    const int cw = (getWidth() - 32 - 4 * 8) / 5;
-    for (int i = 0; i < 5; ++i) { cards[i] = { 16 + i * (cw + 8), cy, cw, ch }; cardZones[i].setBounds (cards[i]); }
+    // cartes d'information + réglages fins dans le panneau du bas
+    auto r = ctrlArea.reduced (12, 10);
+    auto knobs = r.removeFromLeft (page == PTone ? 0 : (page == PDyn ? 190 : 100));
+    auto knobAt = [&] (Slider& s, int i) { s.setBounds (knobs.getX() + 8 + i * 90, knobs.getY() + 60, 74, 80); };
+    knobAt (gainTrim, 0); knobAt (compThrOfs, 0); knobAt (compForce, 1); knobAt (duckAmt, 0);
+    if (page == PTone) { cards[1] = r.removeFromLeft (220); r.removeFromLeft (8); cards[2] = r; }
+    else for (int i : { 0, 3, 4 }) cards[i] = r;
+    for (int i = 0; i < 5; ++i) cardZones[i].setBounds (cards[i]);
 
-    auto placePower = [] (TextButton& b, Rectangle<int> a) { b.setBounds (a.getX() + 10, a.getY() + 10, a.getWidth() - 20, 22); };
+    auto placePower = [] (TextButton& b, Rectangle<int> a) { b.setBounds (a.getX() + 10, a.getY() + 10, jmin (170, a.getWidth() - 20), 22); };
     placePower (gainOn, cards[0]); placePower (eqOn, cards[2]); placePower (compOn, cards[3]); placePower (duckOn, cards[4]);
 
     help->setBounds (getLocalBounds());

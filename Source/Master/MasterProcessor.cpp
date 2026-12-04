@@ -80,6 +80,51 @@ AudioProcessorValueTreeState::ParameterLayout MasterProcessor::createLayout()
     l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "masterShare", 1 }, u ("Répartition (part du Master)"), NormalisableRange<float> (0, 1), 0.5f,
                AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int)
                { return "Pistes " + String (roundToInt ((1 - v) * 100)) + " % / Master " + String (roundToInt (v * 100)) + " %"; })));
+
+    // Réglages fins (v4) : valeurs par défaut = son identique à la v3, sauf la dynamique passée en 4 bandes
+    auto hz = AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return v >= 1000 ? String (v / 1000, 1) + " kHz" : String (roundToInt (v)) + " Hz"; });
+    auto ms = AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v)) + " ms"; });
+    auto x  = AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100)) + " %"; });
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "xover1", 1 }, u ("Séparation graves"),       NormalisableRange<float> (40, 400, 1, 0.5f), 120, hz));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "xover2", 1 }, u ("Séparation médiums"),      NormalisableRange<float> (400, 4000, 1, 0.5f), 1000, hz));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "xover3", 1 }, u ("Séparation aigus"),        NormalisableRange<float> (2000, 14000, 1, 0.5f), 6000, hz));
+    const float att[] = { 30, 15, 12, 8 }, rel[] = { 200, 150, 120, 100 };
+    for (int b = 0; b < 4; ++b)
+    {
+        const String n = " " + String (b + 1);
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "thr" + String (b), 1 },   "Seuil bande" + n,   NormalisableRange<float> (-12, 12, 0.1f), 0, dB));
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "force" + String (b), 1 }, "Force bande" + n,   NormalisableRange<float> (0, 3, 0.01f), 1, x));
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "att" + String (b), 1 },   "Attaque bande" + n, NormalisableRange<float> (1, 200, 0.1f, 0.4f), att[b], ms));
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "rel" + String (b), 1 },   u ("Relâche bande") + n, NormalisableRange<float> (20, 1000, 1, 0.4f), rel[b], ms));
+    }
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "dynMix", 1 }, u ("Mélange parallèle"), NormalisableRange<float> (0, 1), 1.0f, pc));
+
+    const float dFreq[] = { 200, 5000 };
+    for (int i = 0; i < 2; ++i)
+    {
+        const String id = "deq" + String (i), n = " " + String (i + 1);
+        l.add (std::make_unique<AudioParameterBool>   (ParameterID { id + "On", 1 },   u ("EQ dynamique") + n, false));
+        l.add (std::make_unique<AudioParameterFloat>  (ParameterID { id + "Freq", 1 }, u ("EQ dyn. fréquence") + n, NormalisableRange<float> (20, 20000, 1, 0.25f), dFreq[i], hz));
+        l.add (std::make_unique<AudioParameterFloat>  (ParameterID { id + "Gain", 1 }, u ("EQ dyn. gain max") + n, NormalisableRange<float> (-12, 6, 0.1f), -3, dB));
+        l.add (std::make_unique<AudioParameterFloat>  (ParameterID { id + "Thr", 1 },  u ("EQ dyn. seuil") + n, NormalisableRange<float> (-60, 0, 0.1f), -30, dB));
+        l.add (std::make_unique<AudioParameterFloat>  (ParameterID { id + "Q", 1 },    u ("EQ dyn. largeur") + n, NormalisableRange<float> (0.3f, 8, 0.01f, 0.5f), 1.5f));
+        l.add (std::make_unique<AudioParameterChoice> (ParameterID { id + "Zone", 1 }, u ("EQ dyn. zone") + n, StringArray { u ("Stéréo"), "Centre", u ("Côtés") }, 0));
+    }
+
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "widthLow", 1 },  "Largeur graves",  NormalisableRange<float> (0, 2), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "widthMid", 1 },  u ("Largeur médiums"), NormalisableRange<float> (0, 2), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "widthHigh", 1 }, "Largeur aigus",   NormalisableRange<float> (0, 2), 1.0f, pc));
+
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "satType", 1 }, "Type de saturation", StringArray { "Douce", "Bande", "Lampe" }, 0));
+    l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "satLow", 1 },  "Saturation graves",  NormalisableRange<float> (0, 2), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "satMid", 1 },  u ("Saturation médiums"), NormalisableRange<float> (0, 2), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "satHigh", 1 }, "Saturation aigus",   NormalisableRange<float> (0, 2), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "osQuality", 1 }, u ("Qualité"), StringArray { u ("Éco (x2)"), "Normale (x4)", "Haute (x8)" }, 1));
+
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "limMode", 1 }, "Mode du limiteur", StringArray { "Transparent", "Punch", "Chaud" }, 0));
+    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "autoRel", 1 }, u ("Relâche auto"), false));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "dither", 1 },  "Dither", StringArray { "Off", "24 bits", "16 bits" }, 0));
+    l.add (std::make_unique<AudioParameterBool>   (ParameterID { "noiseShape", 1 }, "Mise en forme du bruit", true));
     return l;
 }
 
@@ -89,10 +134,11 @@ MasterProcessor::MasterProcessor()
                                        .withOutput ("Output", AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "MASTER", createLayout())
 {
-    lp1.setType (dsp::LinkwitzRileyFilterType::lowpass);  hp1.setType (dsp::LinkwitzRileyFilterType::highpass);
-    lp2.setType (dsp::LinkwitzRileyFilterType::lowpass);  hp2.setType (dsp::LinkwitzRileyFilterType::highpass);
-    ap2.setType (dsp::LinkwitzRileyFilterType::allpass);
-    for (auto* c : { &compLow, &compMid, &compHigh }) c->setRms (true);
+    using T = dsp::LinkwitzRileyFilterType;
+    for (auto* f : { &lp1, &lp2, &lp3, &sLp1, &sLp2, &oLp1, &oLp2 }) f->setType (T::lowpass);
+    for (auto* f : { &hp1, &hp2, &hp3, &sHp1, &sHp2, &oHp1, &oHp2 }) f->setType (T::highpass);
+    for (auto* f : { &ap2a, &ap3a, &ap3b, &sAp2, &oAp2 }) f->setType (T::allpass);
+    for (auto& c : comps) c.setRms (true);
 
     mp::bus().masterOwner.store (masterId);
     startTimerHz (30);
@@ -126,13 +172,23 @@ void MasterProcessor::prepareToPlay (double sr, int block)
 
     eq.prepare (sr);
     dsp::ProcessSpec spec { sr, (uint32) maxBlock, (uint32) nCh };
-    for (auto* f : { &lp1, &hp1 }) { f->prepare (spec); f->setCutoffFrequency (120.0f); }
-    for (auto* f : { &lp2, &hp2, &ap2 }) { f->prepare (spec); f->setCutoffFrequency (2500.0f); }
-    for (auto* c : { &compLow, &compMid, &compHigh }) c->prepare (sr);
-    bandLow.setSize (nCh, maxBlock); bandMid.setSize (nCh, maxBlock); bandHigh.setSize (nCh, maxBlock);
+    for (auto* f : { &lp1, &hp1, &lp2, &hp2, &lp3, &hp3, &ap2a, &ap3a, &ap3b }) f->prepare (spec);
+    xf[0] = xf[1] = xf[2] = -1;
+    const int lookahead = (int) std::round (0.003 * sr);   // anticipation fixe de 3 ms (latence constante)
+    for (int b = 0; b < 4; ++b) { comps[b].prepare (sr); comps[b].setLookahead (lookahead); bands[b].setSize (nCh, maxBlock); }
+    for (auto& d : deq) { d = DynBand(); }
+    dsp::ProcessSpec mono { sr, (uint32) maxBlock, 1 };
+    for (auto* f : { &sLp1, &sHp1 }) { f->prepare (mono); f->setCutoffFrequency (250.0f); }
+    for (auto* f : { &sLp2, &sHp2, &sAp2 }) { f->prepare (mono); f->setCutoffFrequency (4000.0f); }
     sideHp.reset(); sideHpFreq = -1;
 
-    oversampler = std::make_unique<dsp::Oversampling<float>> ((size_t) nCh, 2, dsp::Oversampling<float>::filterHalfBandFIREquiripple, true, true);
+    osOrder = (int) param ("osQuality") + 1;
+    oversampler = std::make_unique<dsp::Oversampling<float>> ((size_t) nCh, (size_t) osOrder, dsp::Oversampling<float>::filterHalfBandFIREquiripple, true, true);
+    dsp::ProcessSpec ospec { sr * (1 << osOrder), (uint32) (maxBlock << osOrder), (uint32) nCh };
+    for (auto* f : { &oLp1, &oHp1 }) { f->prepare (ospec); f->setCutoffFrequency (200.0f); }
+    for (auto* f : { &oLp2, &oHp2, &oAp2 }) { f->prepare (ospec); f->setCutoffFrequency (3000.0f); }
+    dcX[0] = dcX[1] = dcY[0] = dcY[1] = 0;
+    dither.reset();
     oversampler->initProcessing ((size_t) maxBlock);
     limiter.prepare (sr, nCh, 1.5f);
     safetyLimiter.prepare (sr, nCh, 0.7f);
@@ -146,7 +202,7 @@ void MasterProcessor::prepareToPlay (double sr, int block)
     refMix.reset (sr, 0.03);            refMix.setCurrentAndTargetValue (refListen.load() ? 1.0f : 0.0f);
     refGain.reset (sr, 0.2);            refGain.setCurrentAndTargetValue (1.0f);
 
-    latency = (int) std::round (oversampler->getLatencyInSamples()) + 2 * mp::TruePeakDetector::kDelay + limiter.getLatency() + safetyLimiter.getLatency();
+    latency = (int) std::round (oversampler->getLatencyInSamples()) + 2 * mp::TruePeakDetector::kDelay + limiter.getLatency() + safetyLimiter.getLatency() + lookahead;
     setLatencySamples (latency);
     dryDelayBuf.setSize (nCh, jmax (1, latency)); dryDelayBuf.clear(); dryDelayPos = 0;
 
@@ -231,40 +287,107 @@ void MasterProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
         eq.setBand (10, mp::BiquadCoeffs::HighShelf, 12000.0f, 0.7f, param ("highTame"), eqOn);
         eq.process (buffer);
 
-        // 2) Glue multibande -----------------------------------------------------
-        const float glue = param ("glue");
-        if (param ("dynOn") > 0.5f && glue > 0.001f)
+        // 1b) EQ dynamique : chaque bande ne corrige que quand sa zone dépasse le seuil ---------
+        for (int k = 0; k < 2; ++k)
         {
+            const String id = "deq" + String (k);
+            auto& d = deq[k];
+            if (apvts.getRawParameterValue (id + "On")->load() < 0.5f) { d.gainDb = 0; dynEqGainDb[k].store (0.0f); continue; }
+            const float f = apvts.getRawParameterValue (id + "Freq")->load(), q = apvts.getRawParameterValue (id + "Q")->load();
+            const float gMax = apvts.getRawParameterValue (id + "Gain")->load(), thr = apvts.getRawParameterValue (id + "Thr")->load();
+            const int zone = nCh == 2 ? (int) apvts.getRawParameterValue (id + "Zone")->load() : 0;
+            if (f != d.freq || q != d.q)
+            {
+                d.hp = mp::BiquadCoeffs::make (mp::BiquadCoeffs::HighPass, currentSR, f / 1.4f, 0.7071, 0);
+                d.lp = mp::BiquadCoeffs::make (mp::BiquadCoeffs::LowPass,  currentSR, f * 1.4f, 0.7071, 0);
+                d.freq = f; d.q = q; d.gainDb = 1000;   // force le recalcul du filtre
+            }
+            const float att = std::exp (-1.0f / (0.005f * (float) currentSR)), rel = std::exp (-1.0f / (0.08f * (float) currentSR));
+            for (int i0 = 0; i0 < n; i0 += 16)
+            {
+                // gain = proportion du dépassement du seuil (pleine correction à +6 dB au-dessus)
+                const float g = gMax * jlimit (0.0f, 1.0f, (mp::gainToDb (d.env) - thr) / 6.0f);
+                if (std::abs (g - d.gainDb) > 0.05f) { d.gainDb = g; d.peak = mp::BiquadCoeffs::make (mp::BiquadCoeffs::Peak, currentSR, f, q, g); }
+                for (int i = i0; i < jmin (n, i0 + 16); ++i)
+                {
+                    const float l = ch[0][i], r = nCh == 2 ? ch[1][i] : l;
+                    float m = 0.5f * (l + r), sd = 0.5f * (l - r);
+                    const float det = d.scLp.process (d.lp, d.scHp.process (d.hp, zone == 2 ? sd : m));
+                    const float lvl = std::abs (det) * 1.414f;
+                    d.env = lvl + (lvl > d.env ? att : rel) * (d.env - lvl);
+                    if (zone == 0)
+                    {
+                        ch[0][i] = d.st[0].process (d.peak, l);
+                        if (nCh == 2) ch[1][i] = d.st[1].process (d.peak, r);
+                    }
+                    else
+                    {
+                        if (zone == 1) m = d.st[0].process (d.peak, m); else sd = d.st[0].process (d.peak, sd);
+                        ch[0][i] = m + sd; ch[1][i] = m - sd;
+                    }
+                }
+            }
+            dynEqGainDb[k].store (d.gainDb);
+        }
+
+        // 2) Dynamique 4 bandes (toujours traversée : l'anticipation garde la latence constante) --
+        const float glue = param ("glue");
+        const bool dynActive = param ("dynOn") > 0.5f && glue > 0.001f;
+        {
+            for (int k = 0; k < 3; ++k)
+            {
+                const float f = param (k == 0 ? "xover1" : (k == 1 ? "xover2" : "xover3"));
+                if (f == xf[k]) continue;
+                xf[k] = f;
+                if (k == 0) { lp1.setCutoffFrequency (f); hp1.setCutoffFrequency (f); }
+                if (k == 1) { lp2.setCutoffFrequency (f); hp2.setCutoffFrequency (f); ap2a.setCutoffFrequency (f); }
+                if (k == 2) { lp3.setCutoffFrequency (f); hp3.setCutoffFrequency (f); ap3a.setCutoffFrequency (f); ap3b.setCutoffFrequency (f); }
+            }
             const float ref = glueRefLufs.load();
-            compLow.setParams  (ref + 1.0f - 7.0f * glue, 1.0f + 2.0f * glue, 30, 200, 8);
-            compMid.setParams  (ref - 2.0f - 7.0f * glue, 1.0f + 1.6f * glue, 15, 150, 8);
-            compHigh.setParams (ref - 7.0f - 7.0f * glue, 1.0f + 1.3f * glue,  8, 100, 8);
-            bandLow.setSize (nCh, n, false, false, true); bandMid.setSize (nCh, n, false, false, true); bandHigh.setSize (nCh, n, false, false, true);
+            // seuil et taux automatiques (Glue) puis réglages fins de chaque bande
+            const float baseThr[] = { ref + 1.0f - 7.0f * glue, ref - 2.0f - 7.0f * glue, ref - 4.0f - 7.0f * glue, ref - 7.0f - 7.0f * glue };
+            const float baseRat[] = { 2.0f, 1.6f, 1.45f, 1.3f };
+            for (int b = 0; b < 4; ++b)
+            {
+                const String sb (b);
+                comps[b].setParams (baseThr[b] + apvts.getRawParameterValue ("thr" + sb)->load(),
+                                    1.0f + baseRat[b] * glue * apvts.getRawParameterValue ("force" + sb)->load(),
+                                    apvts.getRawParameterValue ("att" + sb)->load(), apvts.getRawParameterValue ("rel" + sb)->load(), 8);
+                bands[b].setSize (nCh, n, false, false, true);
+            }
             for (int c = 0; c < nCh; ++c)
             {
-                auto* lo = bandLow.getWritePointer (c); auto* mi = bandMid.getWritePointer (c); auto* hi = bandHigh.getWritePointer (c);
+                float* o[4]; for (int b = 0; b < 4; ++b) o[b] = bands[b].getWritePointer (c);
                 for (int i = 0; i < n; ++i)
                 {
                     const float x = ch[c][i];
-                    lo[i] = ap2.processSample (c, lp1.processSample (c, x));
-                    const float rest = hp1.processSample (c, x);
-                    mi[i] = lp2.processSample (c, rest);
-                    hi[i] = hp2.processSample (c, rest);
+                    const float r1 = hp1.processSample (c, x);
+                    const float r2 = hp2.processSample (c, r1);
+                    o[0][i] = ap3a.processSample (c, ap2a.processSample (c, lp1.processSample (c, x)));
+                    o[1][i] = ap3b.processSample (c, lp2.processSample (c, r1));
+                    o[2][i] = lp3.processSample (c, r2);
+                    o[3][i] = hp3.processSample (c, r2);
                 }
             }
-            compLow.process (bandLow); compMid.process (bandMid); compHigh.process (bandHigh);
-            for (int c = 0; c < nCh; ++c)
+            const float mix = dynActive ? param ("dynMix") : 0.0f;
+            float maxGr = 0;
+            for (int b = 0; b < 4; ++b)
             {
-                auto* lo = bandLow.getReadPointer (c); auto* mi = bandMid.getReadPointer (c); auto* hi = bandHigh.getReadPointer (c);
-                for (int i = 0; i < n; ++i) ch[c][i] = lo[i] + mi[i] + hi[i];
+                comps[b].process (bands[b], mix);
+                const float gr = dynActive ? comps[b].gainReductionDb.load() : 0.0f;
+                bandGrDb[b].store (gr); maxGr = jmax (maxGr, gr);
             }
-            glueGrDb.store (jmax (compLow.gainReductionDb.load(), compMid.gainReductionDb.load(), compHigh.gainReductionDb.load()));
+            for (int c = 0; c < nCh; ++c)
+                for (int i = 0; i < n; ++i)
+                    ch[c][i] = bands[0].getSample (c, i) + bands[1].getSample (c, i) + bands[2].getSample (c, i) + bands[3].getSample (c, i);
+            glueGrDb.store (maxGr);
         }
-        else glueGrDb.store (0.0f);
 
-        // 3) Image stéréo --------------------------------------------------------
+        // 3) Image stéréo (largeur globale x largeur par bande) -----------------------
         const float width = param ("width"), mono = param ("monoBass");
-        if (nCh == 2 && param ("imageOn") > 0.5f && (std::abs (width - 1.0f) > 0.001f || mono >= 1.0f))
+        const float wL = param ("widthLow"), wM = param ("widthMid"), wH = param ("widthHigh");
+        const bool perBand = std::abs (wL - 1) > 0.001f || std::abs (wM - 1) > 0.001f || std::abs (wH - 1) > 0.001f;
+        if (nCh == 2 && param ("imageOn") > 0.5f && (std::abs (width - 1.0f) > 0.001f || mono >= 1.0f || perBand))
         {
             if (mono >= 1.0f && std::abs (mono - sideHpFreq) > 0.5f)
             { sideHpCoeffs = mp::BiquadCoeffs::make (mp::BiquadCoeffs::HighPass, currentSR, mono, 0.7071, 0); sideHpFreq = mono; }
@@ -272,30 +395,47 @@ void MasterProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
             {
                 const float m = 0.5f * (ch[0][i] + ch[1][i]);
                 float s = 0.5f * (ch[0][i] - ch[1][i]);
+                if (perBand)
+                {
+                    const float rest = sHp1.processSample (0, s);
+                    s = wL * sAp2.processSample (0, sLp1.processSample (0, s)) + wM * sLp2.processSample (0, rest) + wH * sHp2.processSample (0, rest);
+                }
                 if (mono >= 1.0f) s = sideHp.process (sideHpCoeffs, s);
                 s *= width;
                 ch[0][i] = m + s; ch[1][i] = m - s;
             }
         }
 
-        // 4) Chaleur + Push suréchantillonnés x4 ----------------------------------
+        // 4) Caractère (saturation par bande) + Push + Clip, suréchantillonnés ---------
         const bool maxOn = param ("maxOn") > 0.5f;
+        const int limMode = (int) param ("limMode");   // 0 Transparent, 1 Punch, 2 Chaud
         pushGain.setTargetValue (maxOn ? mp::dbToGain (param ("push")) : 1.0f);
         const int outIdx = (int) param ("output");
         limiter.setCeiling (param ("ceiling") - limiterMargin (outIdx));
-        limiter.setRelease (param ("release"));
-        const float warmth = param ("warmth");
-        const float drive  = 1.0f + 3.0f * warmth;
+        limiter.setRelease (param ("release") * (limMode == 1 ? 0.6f : (limMode == 2 ? 1.3f : 1.0f)));
+        limiter.setAutoRelease (param ("autoRel") > 0.5f);
+        const float warmth = jmin (1.0f, param ("warmth") + (limMode == 2 && maxOn ? 0.15f : 0.0f));
+        const int satType = (int) param ("satType");
+        const float sb[] = { param ("satLow"), param ("satMid"), param ("satHigh") };
+        const bool satBands = std::abs (sb[0] - 1) > 0.001f || std::abs (sb[1] - 1) > 0.001f || std::abs (sb[2] - 1) > 0.001f;
         constexpr float satRef = 1.5f;
+        auto sat = [satType] (float x, float drive) -> float
+        {
+            const float a = drive * x / satRef;
+            if (satType == 1) return satRef * (a / (1.0f + std::abs (a))) / drive * 1.25f;           // bande : arrondi plus progressif
+            if (satType == 2) return satRef * (std::tanh (a + 0.15f) - 0.14889f) / drive;          // lampe : harmoniques paires (tanh(0.15) retiré)
+            return satRef * std::tanh (a) / drive;                                                 // douce
+        };
         // écrêteur doux : seuil au plafond (clip = 100 %) jusqu'à +4 dB au-dessus (clip = 0 %)
         const float clipAmt = maxOn ? param ("clip") : 0.0f;
         const float clipT   = mp::dbToGain (param ("ceiling") - limiterMargin (outIdx) + 4.0f * (1.0f - clipAmt));
-        const float clipK   = clipT * 0.75f;   // début de l'arrondi (-2,5 dB sous le seuil)
+        const float clipK   = clipT * (limMode == 1 ? 0.85f : 0.75f);   // Punch : arrondi plus court, attaques plus franches
 
         dsp::AudioBlock<float> block (buffer.getArrayOfWritePointers(), (size_t) nCh, (size_t) n);
         auto up = oversampler->processSamplesUp (block);
         const int un = (int) up.getNumSamples();
         float* upCh[2] = { up.getChannelPointer (0), nCh > 1 ? up.getChannelPointer (1) : nullptr };
+        const float dcR = 1.0f - 6.2832f * 5.0f / (float) (currentSR * (1 << osOrder));   // coupe le continu créé par la lampe
 
         for (int i = 0; i < un; ++i)
         {
@@ -303,7 +443,18 @@ void MasterProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
             for (int c = 0; c < nCh; ++c)
             {
                 float x = upCh[c][i];
-                if (warmth > 0.001f) x = satRef * std::tanh (drive * x / satRef) / drive;
+                if (warmth > 0.001f)
+                {
+                    if (satBands)
+                    {
+                        const float rest = oHp1.processSample (c, x);
+                        x = sat (oAp2.processSample (c, oLp1.processSample (c, x)), 1.0f + 3.0f * warmth * sb[0])
+                          + sat (oLp2.processSample (c, rest), 1.0f + 3.0f * warmth * sb[1])
+                          + sat (oHp2.processSample (c, rest), 1.0f + 3.0f * warmth * sb[2]);
+                    }
+                    else x = sat (x, 1.0f + 3.0f * warmth);
+                    if (satType == 2) { const float y = x - dcX[c] + dcR * dcY[c]; dcX[c] = x; dcY[c] = y; x = y; }
+                }
                 x *= pg;
                 if (clipAmt > 0.01f)
                 {
@@ -329,6 +480,10 @@ void MasterProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
         tpDetector2.process (buffer.getArrayOfWritePointers(), nCh, n, levelBuf.data());
         safetyLimiter.setCeiling (maxOn ? param ("ceiling") - safetyMargin (outIdx) : 24.0f);
         safetyLimiter.process (buffer.getArrayOfWritePointers(), n, levelBuf.data());
+
+        // 6) Dither (à n'activer que pour un export à cette résolution, sans dither de l'hôte)
+        static const int ditherBits[] = { 0, 24, 16 };
+        dither.process (buffer.getArrayOfWritePointers(), nCh, n, ditherBits[jlimit (0, 2, (int) param ("dither"))], param ("noiseShape") > 0.5f);
     }
 
     // Mesures de la sortie traitée
@@ -867,8 +1022,26 @@ mp::MixReview MasterProcessor::buildReview() const
 }
 
 //==============================================================================
+float MasterProcessor::eqResponseDb (float f) const
+{
+    float db = eq.responseDb (f);
+    for (int k = 0; k < 2; ++k)
+        if (const float g = dynEqGainDb[k].load(); std::abs (g) > 0.01f)
+            db += (float) mp::BiquadCoeffs::make (mp::BiquadCoeffs::Peak, currentSR, apvts.getRawParameterValue ("deq" + String (k) + "Freq")->load(),
+                                                  apvts.getRawParameterValue ("deq" + String (k) + "Q")->load(), g).magnitudeDb (f, currentSR);
+    return db;
+}
+
 void MasterProcessor::timerCallback()
 {
+    // changement de qualité de suréchantillonnage : on reprépare (la latence change)
+    if (oversampler != nullptr && (int) param ("osQuality") + 1 != osOrder)
+    {
+        suspendProcessing (true);
+        prepareToPlay (currentSR, maxBlock);
+        suspendProcessing (false);
+    }
+
     inAnalyzer.update();
     outAnalyzer.update();
     limGrAvg = limGrAvg * 0.97f + 0.03f * getLimiterGr();

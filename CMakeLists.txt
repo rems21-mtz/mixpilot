@@ -90,3 +90,18 @@ target_sources(MixPilotTrack PRIVATE
     Source/Track/TrackEditor.cpp
     ${MIXPILOT_SHARED_SOURCES})
 mixpilot_configure(MixPilotTrack)
+
+# ---------------------------------------------------------------------------
+#  Vérifications hors ligne (option) : cmake -DMIXPILOT_TESTS=ON
+# ---------------------------------------------------------------------------
+option(MIXPILOT_TESTS "Programme de vérification audio + captures" OFF)
+if(MIXPILOT_TESTS)
+    juce_add_console_app(MixPilotCheck PRODUCT_NAME "MixPilotCheck")
+    target_sources(MixPilotCheck PRIVATE
+        Tests/Check.cpp
+        Source/Master/MasterProcessor.cpp Source/Master/MasterEditor.cpp
+        Source/Track/TrackProcessor.cpp Source/Track/TrackEditor.cpp
+        ${MIXPILOT_SHARED_SOURCES})
+    target_compile_definitions(MixPilotCheck PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1)
+    target_link_libraries(MixPilotCheck PRIVATE juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
+endif()

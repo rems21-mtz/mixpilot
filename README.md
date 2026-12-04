@@ -55,6 +55,19 @@ Sur chaque piste, **SUIVRE MASTER** permet de refuser ces corrections.
 - **?** : guide complet de chaque section, dans le plugin.
 - **CONSEIL** : conseils automatiques selon la situation (volume, crêtes, kick/basse, détection incertaine, référence…). Clique sur la barre pour passer au suivant.
 
+## Nouveau (v4) : interface néon et réglages fins
+
+- **Interface** : rail de modules à gauche, grand graphique au centre, réglages en bas. Même design sur Track.
+- **Visualisation** au choix : Histo, Histo 3D, Grains (sable sur une membrane), Oscilloscope, Onde de choc. **5 palettes** : Néon Cyber, Synthwave, Acide, Glace, Lave (choix commun Master/Track).
+- **Équilibre** : 2 bandes d'**EQ dynamique** (seuil, gain max, largeur, zone Stéréo / Centre / Côtés).
+- **Dynamique** : compression **4 bandes** (séparations réglables), seuil / force / attaque / relâche par bande, mélange parallèle, anticipation 3 ms.
+- **Stéréo** : largeur par zone (graves / médiums / aigus).
+- **Caractère** : saturation Douce / Bande / Lampe, dosée par zone ; qualité de suréchantillonnage x2 / x4 / x8.
+- **Volume final** : modes Transparent / Punch / Chaud, relâche automatique, **dither** 16 / 24 bits avec mise en forme du bruit.
+- **Presets** : Neutre, Punch & Clarté, Chaleur analogique, Large & aéré, Basses contrôlées, Voix en avant, Douceur acoustique.
+- **Track** : gain fin, seuil et force de compression, force de l'espace.
+- Vérification hors ligne : `cmake -B build -DMIXPILOT_TESTS=ON && cmake --build build --target MixPilotCheck`, puis `MixPilotCheck captures/`.
+
 ## Ce que fait chaque piste (MixPilot Track)
 
 - **Instrument** : détecté automatiquement (kick, caisse claire, charley, basse, voix, lead, nappe, guitare, **instrumental complet**) ou choisi à la main (dont **Acapella**).

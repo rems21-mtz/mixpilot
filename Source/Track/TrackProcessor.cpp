@@ -29,6 +29,12 @@ AudioProcessorValueTreeState::ParameterLayout TrackProcessor::createLayout()
     l.add (std::make_unique<AudioParameterBool>   (ParameterID { "duckOn", 1 }, "Espace actif", true));
     l.add (std::make_unique<AudioParameterBool>   (ParameterID { "bypass", 1 }, "Bypass", false));
     l.add (std::make_unique<AudioParameterBool>   (ParameterID { "followMaster", 1 }, String::fromUTF8 ("Suivre les corrections du Master"), true));
+    // Réglages fins (v4), neutres par défaut
+    auto dB = AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; });
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "gainTrim", 1 },   String::fromUTF8 ("Gain fin"), NormalisableRange<float> (-12, 12, 0.1f), 0.0f, dB));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "compThrOfs", 1 }, String::fromUTF8 ("Seuil compression"), NormalisableRange<float> (-12, 12, 0.1f), 0.0f, dB));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "compForce", 1 },  String::fromUTF8 ("Force compression"), NormalisableRange<float> (0, 3, 0.01f), 1.0f, pc));
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "duckAmt", 1 },    String::fromUTF8 ("Force de l'espace"), NormalisableRange<float> (0, 2, 0.01f), 1.0f, pc));
     return l;
 }
 
@@ -155,13 +161,14 @@ void TrackProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
     // 2) Compression
     if (compActive.load() && param ("compOn") > 0.5f)
     {
-        comp.setParams (compThr.load(), compRatio.load(), compAtt.load(), compRel.load(), 6.0f);
+        // réglages fins : décalage du seuil et force du taux, par-dessus la solution automatique
+        comp.setParams (compThr.load() + param ("compThrOfs"), 1.0f + (compRatio.load() - 1.0f) * param ("compForce"), compAtt.load(), compRel.load(), 6.0f);
         comp.process (buffer);
     }
     else comp.gainReductionDb.store (0.0f);
 
     // 3) Espace : la basse se pousse quand le kick frappe
-    const float depth = duckDepth.load();
+    const float depth = duckDepth.load() * param ("duckAmt");
     if (inst == mp::Bass && depth > 0.05f && param ("duckOn") > 0.5f)
     {
         float kick = 0;
@@ -193,7 +200,7 @@ void TrackProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
     else duckGrDb.store (0.0f);
 
     // 3b) Instru complète : les médiums se creusent quand la voix chante (place pour l'acapella)
-    const float vDepth = voiceDuckDepth.load();
+    const float vDepth = voiceDuckDepth.load() * param ("duckAmt");
     if (inst == mp::Instrumental && vDepth > 0.05f && param ("duckOn") > 0.5f)
     {
         float voice = 0;
@@ -229,7 +236,7 @@ void TrackProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
     else voiceDuckGrDb.store (0.0f);
 
     // 4) Gain de placement
-    trimGain.setTargetValue (param ("gainOn") > 0.5f ? mp::dbToGain (trimTarget.load()) : 1.0f);
+    trimGain.setTargetValue (param ("gainOn") > 0.5f ? mp::dbToGain (trimTarget.load() + param ("gainTrim")) : 1.0f);
     if (trimGain.isSmoothing() || std::abs (trimGain.getTargetValue() - 1.0f) > 1e-5f)
         for (int i = 0; i < n; ++i) { const float g = trimGain.getNextValue(); for (int c = 0; c < nCh; ++c) ch[c][i] *= g; }
 
