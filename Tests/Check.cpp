@@ -52,9 +52,77 @@ static void clickByText (Component& root, const String& text)
     }
 }
 
+// Offline render: MixPilotCheck --render <audio file> <output dir>
+// Renders the song through the Master with a few settings, push calibrated to -14 LUFS, and prints the measurements.
+static int render (const File& in, const File& outDir)
+{
+    AudioFormatManager fm; fm.registerBasicFormats();
+    std::unique_ptr<AudioFormatReader> rd (fm.createReaderFor (in));
+    if (rd == nullptr) { std::printf ("cannot read %s\n", in.getFullPathName().toRawUTF8()); return 1; }
+    const double sr = rd->sampleRate; const int len = (int) rd->lengthInSamples;
+    AudioBuffer<float> src (2, len);
+    rd->read (&src, 0, len, 0, true, rd->numChannels > 1);
+    outDir.createDirectory();
+
+    struct V { const char* name; std::vector<std::pair<const char*, float>> p; };
+    const V variants[] = {
+        { "1 Smooth (default)", {} },
+        { "2 Multiband",        { { "glueMode", 1 } } },
+        { "3 Punch",            { { "glueMode", 1 }, { "limMode", 1 }, { "force0", 1.3f }, { "att0", 25 }, { "widthHigh", 1.15f }, { "satMid", 1.2f } } },
+        { "4 Warm",             { { "satType", 2 }, { "limMode", 2 }, { "satHigh", 0.6f }, { "satLow", 1.3f } } } };
+    constexpr float target = -14.0f;
+    const int bs = 512;
+    for (auto& v : variants)
+    {
+        float push = 0, lufs = -70, tp = -100, glueAvg = 0, limAvg = 0;
+        AudioBuffer<float> out (2, len);
+        for (int pass = 0; pass < 4; ++pass)
+        {
+            MasterProcessor m;
+            for (auto& [id, x] : v.p) setP (m.apvts, id, x);
+            setP (m.apvts, "push", push);
+            m.prepareToPlay (sr, bs);
+            const int lat = m.getLatencySamples();
+            AudioBuffer<float> b (2, bs); MidiBuffer midi;
+            double gSum = 0, lSum = 0; int blocks = 0; tp = -100;
+            for (int pos = 0; pos < len + lat; pos += bs)
+            {
+                b.clear();
+                const int n = jmin (bs, len - pos);
+                for (int c = 0; c < 2; ++c) if (n > 0) b.copyFrom (c, 0, src, c, pos, n);
+                m.processBlock (b, midi);
+                tp = jmax (tp, m.truePeak.takeDb());
+                gSum += m.glueGrDb.load(); lSum += m.getLimiterGr(); ++blocks;
+                // compensate latency when writing
+                for (int i = 0; i < bs; ++i)
+                {
+                    const int o = pos + i - lat;
+                    if (o >= 0 && o < len) for (int c = 0; c < 2; ++c) out.setSample (c, o, b.getSample (c, i));
+                }
+            }
+            lufs = m.outMeter.getIntegrated();
+            glueAvg = (float) (gSum / jmax (1, blocks)); limAvg = (float) (lSum / jmax (1, blocks));
+            if (std::abs (lufs - target) < 0.2f) break;
+            push = jlimit (0.0f, 24.0f, push + (target - lufs));
+        }
+        auto f = outDir.getChildFile (in.getFileNameWithoutExtension() + " - " + v.name + ".wav");
+        f.deleteFile();
+        WavAudioFormat wav;
+        std::unique_ptr<AudioFormatWriter> w (wav.createWriterFor (new FileOutputStream (f), sr, 2, 24, {}, 0));
+        if (w != nullptr) w->writeFromAudioSampleBuffer (out, 0, len);
+        std::printf ("%-30s | %-20s | push %5.1f dB | %6.1f LUFS | TP %5.1f dBTP | glue %4.1f dB | limiter %4.1f dB\n",
+                     in.getFileNameWithoutExtension().substring (0, 30).toRawUTF8(), v.name, push, lufs, tp, glueAvg, limAvg);
+        std::fflush (stdout);
+    }
+    return 0;
+}
+
 int main (int argc, char** argv)
 {
     ScopedJuceInitialiser_GUI gui;
+    if (argc > 3 && String (argv[1]) == "--render")
+        return render (File::getCurrentWorkingDirectory().getChildFile (String::fromUTF8 (argv[2])),
+                       File::getCurrentWorkingDirectory().getChildFile (String::fromUTF8 (argv[3])));
     Gen gen;
 
     // --- Audio : Master avec réglages par défaut puis réglages extrêmes ----------
