@@ -55,7 +55,7 @@ namespace mp
     // Petits ajustements d'équilibre selon la sortie visée
     inline float outputLevelOffset (int output, int inst)
     {
-        if (output == Club)  return inst == Kick ? 1.0f : (inst == Bass ? 0.5f : (inst == Pad ? -0.5f : 0.0f));
+        if (output == Club)  return isKickSource (inst) ? 1.0f : (inst == Bass ? 0.5f : (inst == Pad ? -0.5f : 0.0f));
         if (output == Vinyl) return inst == Bass ? -1.0f : (inst == Hats ? -1.0f : 0.0f);
         if (output == YouTube || output == Streaming) return inst == Vocal ? 0.5f : 0.0f;
         return 0.0f;
@@ -100,7 +100,7 @@ namespace mp
                 for (int b = 1; b < kBands - 1; ++b)
                 {
                     // la basse et le kick se partagent le bas par ducking, pas par EQ
-                    if (b <= 2 && ((inst == Bass && o.instrument == Kick) || (inst == Kick && o.instrument == Bass))) continue;
+                    if (b <= 2 && ((inst == Bass && isKickSource (o.instrument)) || (isKickSource (inst) && o.instrument == Bass))) continue;
                     const bool mine   = me.bandsDb[(size_t) b] > myMax - 9.0f;
                     const bool theirs = o.bandsDb[(size_t) b]  > oMax  - 6.0f;
                     if (mine && theirs) dip[(size_t) b] -= 1.0f;

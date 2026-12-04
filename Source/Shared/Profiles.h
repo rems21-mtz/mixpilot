@@ -103,9 +103,11 @@ namespace mp
     //  Instruments
     // -------------------------------------------------------------------------
     // Nouveaux types ajoutés à la fin (compatibilité des projets) : instru complète et acapella (mashups)
-    enum Instrument { Kick = 0, Snare, Hats, Bass, Vocal, Lead, Pad, Guitar, Other, Instrumental, Acapella, NumInstruments };
+    enum Instrument { Kick = 0, Snare, Hats, Bass, Vocal, Lead, Pad, Guitar, Other, Instrumental, Acapella, Drums, NumInstruments };
 
     inline bool isVoice (int inst) { return inst == Vocal || inst == Acapella; }
+    // a kick alone or a full drum bus: drives the bass ducking, shares the lows with the bass
+    inline bool isKickSource (int inst) { return inst == Kick || inst == Drums; }
 
     struct InstrumentProfile
     {
@@ -134,6 +136,8 @@ namespace mp
             { "Full instrumental", { 4, 6, 3, 0, -1, -2, -3, -4, -6,-10 }, { .4f, .8f, 1, 1, 1, 1, 1, 1, .8f, .4f }, 22, -19, 1.6f, 30, 200, 4, 2 },
             // Acapella : voix seule (souvent déjà traitée), prioritaire sur tout
             { "A cappella",      {-25,-12, -3,  0,  1,  1,  0, -1, -3, -7 }, { 0, .3f, 1, 1, 1, 1, 1, 1, 1, .5f },      100, -20, 2.5f,  5, 120, 4, 10 },
+            // Drums : full kit or drum bus (kick + snare + hats together); slow attack keeps the transients
+            { "Drums (full kit)", {  1,  3, -1, -3, -4, -4, -4, -4, -4, -8 }, { .8f, 1, 1, 1, 1, 1, 1, 1, .8f, .4f },    25, -18, 2.5f, 20, 100, 5, 8 },
         };
         return p[i < 0 || i >= NumInstruments ? Other : i];
     }
@@ -142,12 +146,12 @@ namespace mp
     inline float genreLevelOffset (int g, int inst)
     {
         static const float o[NumGenres][NumInstruments] = {
-            //  Kick Snare Hats  Bass Vocal Lead  Pad  Guit Other Instru Acap
-            {  1.0f, 0.0f, 0.0f, 1.0f,-1.0f, 0.5f, 0.0f,-1.0f, 0.0f, 0.5f,-0.5f },   // Electro
-            {  0.0f, 0.5f, 1.0f, 2.0f, 1.5f,-0.5f,-1.0f,-1.0f, 0.0f, 0.0f, 1.0f },   // Trap (808 et voix devant)
-            { -1.0f, 0.0f, 0.0f,-1.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f,-0.5f, 1.5f },   // Pop
-            {  0.0f, 1.5f,-0.5f, 0.0f, 1.0f,-1.0f,-1.0f, 2.0f, 0.0f, 0.5f, 0.5f },   // Rock
-            {  0.5f, 1.5f,-0.5f, 0.5f, 2.5f,-1.0f,-1.5f,-1.0f, 0.0f,-0.5f, 2.0f },   // Rap (voix très en avant, caisse claire qui claque)
+            //  Kick Snare Hats  Bass Vocal Lead  Pad  Guit Other Instru Acap Drums
+            {  1.0f, 0.0f, 0.0f, 1.0f,-1.0f, 0.5f, 0.0f,-1.0f, 0.0f, 0.5f,-0.5f, 1.0f },   // Electro
+            {  0.0f, 0.5f, 1.0f, 2.0f, 1.5f,-0.5f,-1.0f,-1.0f, 0.0f, 0.0f, 1.0f, 0.5f },   // Trap (808 et voix devant)
+            { -1.0f, 0.0f, 0.0f,-1.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f,-0.5f, 1.5f,-0.5f },   // Pop
+            {  0.0f, 1.5f,-0.5f, 0.0f, 1.0f,-1.0f,-1.0f, 2.0f, 0.0f, 0.5f, 0.5f, 1.0f },   // Rock
+            {  0.5f, 1.5f,-0.5f, 0.5f, 2.5f,-1.0f,-1.5f,-1.0f, 0.0f,-0.5f, 2.0f, 1.0f },   // Rap (voix très en avant, caisse claire qui claque)
         };
         if (g < 0 || g >= NumGenres || inst < 0 || inst >= NumInstruments) return 0.0f;
         return o[g][inst];

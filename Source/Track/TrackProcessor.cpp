@@ -129,7 +129,7 @@ void TrackProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
     const int inst = resolvedInstrument.load();
 
     // Enveloppe du kick, publiée pour les basses
-    if (inst == mp::Kick && slot >= 0)
+    if (mp::isKickSource (inst) && slot >= 0)
     {
         float blockEnv = 0;
         for (int i = 0; i < n; ++i)
@@ -191,7 +191,7 @@ void TrackProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
         {
             auto& sl = b.slots[s];
             if (s == slot || sl.owner.load (std::memory_order_relaxed) == 0) continue;
-            if (sl.instrument.load (std::memory_order_relaxed) != mp::Kick) continue;
+            if (! mp::isKickSource (sl.instrument.load (std::memory_order_relaxed))) continue;
             if (! mp::isAlive (sl.heartbeat.load (std::memory_order_relaxed))) continue;
             kick = jmax (kick, sl.duckEnv.load (std::memory_order_relaxed));
         }
@@ -320,7 +320,7 @@ void TrackProcessor::solve()
         if (sl.owner.load() == 0 || ! mp::isAlive (sl.heartbeat.load()) || ! sl.hasProfile.load()) continue;
         mp::OtherTrack o { sl.instrument.load(), {} };
         for (int b = 0; b < mp::kBands; ++b) o.bandsDb[(size_t) b] = sl.bands[b].load();
-        if (o.instrument == mp::Kick) kickPresent = true;
+        if (mp::isKickSource (o.instrument)) kickPresent = true;
         if (mp::isVoice (o.instrument)) voicePresent = true;
         others.push_back (o);
     }

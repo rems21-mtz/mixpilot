@@ -879,7 +879,7 @@ StringArray MasterProcessor::getTips() const
     bool kick = false, bassNoDuck = false;
     for (auto& t : tracks)
     {
-        if (t.instrument == mp::Kick && t.hasProfile) kick = true;
+        if (mp::isKickSource (t.instrument) && t.hasProfile) kick = true;
         if (t.instrument == mp::Bass && t.hasProfile && t.duckDb < 0.1f) bassNoDuck = true;
     }
     if (kick && bassNoDuck)
@@ -1044,7 +1044,7 @@ mp::MixReview MasterProcessor::buildReview() const
             if (best < 0) continue;
             const String pair = A.name + u (" ↔ ") + B.name;
             const String where = u (" around ") + freqTxt (mp::kBandFreqs[(size_t) best]);
-            const bool kb = (A.inst == mp::Kick && B.inst == mp::Bass) || (A.inst == mp::Bass && B.inst == mp::Kick);
+            const bool kb = (mp::isKickSource (A.inst) && B.inst == mp::Bass) || (A.inst == mp::Bass && mp::isKickSource (B.inst));
             const bool iv = (A.inst == mp::Instrumental && mp::isVoice (B.inst)) || (B.inst == mp::Instrumental && mp::isVoice (A.inst));
             const auto& bass = A.inst == mp::Bass ? A : B;
             const auto& inst = A.inst == mp::Instrumental ? A : B;

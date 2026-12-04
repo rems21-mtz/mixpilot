@@ -298,6 +298,7 @@ namespace mp
             s[Instrumental] = 2.6f * hiCover + 1.2f * midCover + 1.6f * lowTerm - 2.0f;
         }
         s[Acapella] = -10.0f;   // jamais choisi automatiquement : une voix est détectée comme « Voix »
+        s[Drums]    = -10.0f;   // manual choice only for now (a kit is scored like hats or a full instrumental); shortcut: tune on real drum buses
 
         int best = Other, second = Other;
         for (int i = 0; i < NumInstruments; ++i)

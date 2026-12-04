@@ -161,6 +161,9 @@ int main (int argc, char** argv)
         setP (t.apvts, "gainTrim", 6); setP (t.apvts, "compThrOfs", -12); setP (t.apvts, "compForce", 3); setP (t.apvts, "duckAmt", 2);
         bool fin = true; runAudio (t, gen, 3, fin);
         check (fin, "Track : sortie finie");
+        setP (t.apvts, "instrument", (float) mp::Drums + 1);   // "Auto" is the first choice
+        fin = true; runAudio (t, gen, 2, fin);
+        check (fin, "Track Drums : sortie finie");
     }
 
     // --- Captures de l'interface (toutes les pages, une palette par page) ------

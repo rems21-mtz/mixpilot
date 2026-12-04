@@ -62,8 +62,8 @@ namespace
             { u ("Compression"),
               u ("Ratio, attack and release suited to the instrument (fast on a snare, slow on a pad), and denser depending on the style. GR = current gain reduction.") },
             { u ("Space"),
-              u ("On a BASS: its lows automatically drop on every kick hit (ducking), no sidechain routing needed. Requires a MixPilot Track on the kick.\n"
-                 "On a KICK: it drives that ducking.\n"
+              u ("On a BASS: its lows automatically drop on every kick hit (ducking), no sidechain routing needed. Requires a MixPilot Track on the kick or on the drum bus (Drums).\n"
+                 "On a KICK or a DRUMS bus: it drives that ducking.\n"
                  "On other tracks: shows the anti-masking applied.") },
             { u ("Follow Master"),
               u ("On: the track applies its share of the mix correction requested by the Master (the Master's SPLIT slider sets this share).\n"
@@ -574,10 +574,10 @@ void TrackView::drawCard (Graphics& g, int i)
                 small (u ("The bass ducks under the kick (lows only)"));
                 grBar (duckGr, "DUCK");
             }
-            else if (inst == mp::Kick)
+            else if (mp::isKickSource (inst))
             {
                 big (u ("Priority"), col::good);
-                small (u ("This kick drives the ducking of linked basses"));
+                small (inst == mp::Drums ? u ("This drum bus drives the ducking of linked basses") : u ("This kick drives the ducking of linked basses"));
             }
             else
             {
