@@ -46,7 +46,10 @@ static void snapshot (Component& ed, const File& f)
 static void clickByText (Component& root, const String& text)
 {
     for (auto* c : root.getChildren())
+    {
         if (auto* b = dynamic_cast<TextButton*> (c); b != nullptr && b->getButtonText() == text) { b->setToggleState (true, dontSendNotification); if (b->onClick) b->onClick(); return; }
+        clickByText (*c, text);   // the view sits inside the resizable wrapper
+    }
 }
 
 int main (int argc, char** argv)
@@ -66,12 +69,10 @@ int main (int argc, char** argv)
         auto& v = m.apvts;
         for (int b = 0; b < 4; ++b) { setP (v, "thr" + String (b), -12); setP (v, "force" + String (b), 3); setP (v, "att" + String (b), 1); setP (v, "rel" + String (b), 20); }
         for (auto [id, x] : std::initializer_list<std::pair<const char*, float>> {
-                 { "glue", 1 }, { "dynMix", 0.5f }, { "xover1", 400 }, { "xover2", 400 }, { "xover3", 2000 },
-                 { "deq0On", 1 }, { "deq0Gain", 6 }, { "deq0Thr", -60 }, { "deq0Q", 8 }, { "deq0Zone", 2 },
-                 { "deq1On", 1 }, { "deq1Freq", 20 }, { "deq1Gain", -12 }, { "deq1Zone", 1 },
+                 { "glueMode", 1 }, { "glue", 1 }, { "dynMix", 0.5f }, { "xover1", 400 }, { "xover2", 400 }, { "xover3", 2000 },
                  { "widthLow", 2 }, { "widthMid", 0 }, { "widthHigh", 2 }, { "width", 2 }, { "monoBass", 150 },
                  { "warmth", 1 }, { "satType", 2 }, { "satLow", 2 }, { "satMid", 0 }, { "satHigh", 2 },
-                 { "limMode", 1 }, { "autoRel", 1 }, { "dither", 2 }, { "clip", 1 }, { "push", 18 } })
+                 { "limMode", 1 }, { "dither", 2 }, { "clip", 1 }, { "push", 18 } })
             setP (v, id, x);
         fin = true; pk = runAudio (m, gen, 4, fin);
         check (fin, "Master extrême : sortie finie");
@@ -99,7 +100,7 @@ int main (int argc, char** argv)
     {
         auto dir = File::getCurrentWorkingDirectory().getChildFile (String (argv[1])); dir.createDirectory();
         MasterProcessor m; m.prepareToPlay (48000, 512);
-        setP (m.apvts, "push", 6); setP (m.apvts, "glue", 0.8f); setP (m.apvts, "warmth", 0.4f);
+        setP (m.apvts, "push", 6); setP (m.apvts, "glue", 0.8f); setP (m.apvts, "glueMode", 1); setP (m.apvts, "warmth", 0.4f);
         TrackProcessor t; t.prepareToPlay (48000, 512);
         std::unique_ptr<AudioProcessorEditor> me (m.createEditor()), te (t.createEditor());
         auto animate = [&] (int frames)
@@ -111,7 +112,7 @@ int main (int argc, char** argv)
                 MessageManager::getInstance()->runDispatchLoopUntil (30);
             }
         };
-        const char* pages[] = { "Équilibre", "Dynamique", "Stéréo", "Caractère", "Volume final", "Référence" };
+        const char* pages[] = { "Balance", "Dynamics", "Stereo", "Character", "Final level", "Reference" };
         for (int i = 0; i < 6; ++i)
         {
             mp::ui::uiSettings().setValue ("palette", i % 5);
@@ -121,7 +122,7 @@ int main (int argc, char** argv)
             snapshot (*me, dir.getChildFile ("master-" + String (i + 1) + ".png"));
         }
         mp::ui::applyPalette (0); te->sendLookAndFeelChange();
-        const char* tp[] = { "Tonalité", "Dynamique", "Espace", "Niveau" };
+        const char* tp[] = { "Tone", "Dynamics", "Space", "Level" };
         for (int i = 0; i < 4; ++i)
         {
             clickByText (*te, String::fromUTF8 (tp[i]));

@@ -7,33 +7,22 @@
 // =============================================================================
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "UI.h"
 
 namespace mp::ui
 {
-    // Préférences de l'utilisateur, communes à toutes les instances
-    inline std::unique_ptr<juce::PropertiesFile> openSettings()
-    {
-        juce::PropertiesFile::Options o;
-        o.applicationName     = "MixPilot";
-        o.filenameSuffix      = "settings";
-        o.folderName          = "Rems Plugins";
-        o.osxLibrarySubFolder = "Application Support";
-        o.millisecondsBeforeSaving = 400;
-        return std::make_unique<juce::PropertiesFile> (o);
-    }
-
     template <class View, class Processor>
     class ScaledEditor : public juce::AudioProcessorEditor
     {
     public:
         ScaledEditor (Processor& p, const char* settingsKey)
-            : juce::AudioProcessorEditor (&p), view (p), key (settingsKey), settings (openSettings())
+            : juce::AudioProcessorEditor (&p), view (p), key (settingsKey)
         {
             baseW = view.getWidth();
             baseH = view.getHeight();
             addAndMakeVisible (view);
 
-            const double scale = juce::jlimit (kMin, kMax, settings->getDoubleValue (key, 1.0));
+            const double scale = juce::jlimit (kMin, kMax, settings.getDoubleValue (key, 1.0));
             setResizable (true, true);
             setResizeLimits (juce::roundToInt (baseW * kMin), juce::roundToInt (baseH * kMin),
                              juce::roundToInt (baseW * kMax), juce::roundToInt (baseH * kMax));
@@ -41,8 +30,6 @@ namespace mp::ui
             setSize (juce::roundToInt (baseW * scale), juce::roundToInt (baseH * scale));
             ready = true;
         }
-
-        ~ScaledEditor() override { settings->saveIfNeeded(); }
 
         View& getView() { return view; }
 
@@ -54,7 +41,7 @@ namespace mp::ui
             if (ready && std::abs (scale - lastSaved) > 0.001f)
             {
                 lastSaved = scale;
-                settings->setValue (key, (double) scale);
+                settings.setValue (key, (double) scale);
             }
         }
 
@@ -62,7 +49,7 @@ namespace mp::ui
         static constexpr double kMin = 0.6, kMax = 2.0;
         View view;
         juce::String key;
-        std::unique_ptr<juce::PropertiesFile> settings;
+        juce::PropertiesFile& settings = uiSettings();   // shared with palette / visualisation
         int baseW = 1000, baseH = 700;
         float lastSaved = 0.0f;
         bool ready = false;

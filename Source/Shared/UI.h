@@ -12,20 +12,66 @@
 
 namespace mp::ui
 {
+    // Couleurs courantes (modifiées par applyPalette)
     namespace col
     {
-        const juce::Colour bg        { 0xff121418 };
-        const juce::Colour panel     { 0xff1b1e24 };
-        const juce::Colour panelHi   { 0xff23272f };
-        const juce::Colour border    { 0xff2e333c };
-        const juce::Colour text      { 0xffd8dde6 };
-        const juce::Colour textDim   { 0xff7f8794 };
-        const juce::Colour accent    { 0xff4aa3ff };
-        const juce::Colour accent2   { 0xff36d6c3 };
-        const juce::Colour warn      { 0xffffa94d };
-        const juce::Colour good      { 0xff5fd38d };
-        const juce::Colour bad       { 0xffff5f6d };
-        const juce::Colour purple    { 0xffb48cff };   // correction demandée par le Master / référence
+        inline juce::Colour bg { 0xff080a14 }, panel { 0xff0d1124 }, panelHi { 0xff141a33 }, border { 0xff232a4a };
+        inline juce::Colour text { 0xffdfe6f5 }, textDim { 0xff7d88b5 };
+        inline juce::Colour accent { 0xff00e5ff }, accent2 { 0xff39ff88 };
+        inline juce::Colour warn { 0xffffb020 }, good { 0xff39ff88 }, bad { 0xffff3d6e };
+        inline juce::Colour purple { 0xff7c5cff };   // correction demandée par le Master / référence
+        inline juce::Colour band[4] { juce::Colour (0xff00e5ff), juce::Colour (0xff7c5cff), juce::Colour (0xffff3df2), juce::Colour (0xffffb020) };
+    }
+
+    // -------------------------------------------------------------------------
+    //  Palettes néon (fond sombre) et réglages d'affichage partagés Master/Track
+    // -------------------------------------------------------------------------
+    struct Palette { const char* name; juce::uint32 bg, panel, panelHi, border, accent, accent2, purple, band[4]; };
+    inline const Palette& palette (int i)
+    {
+        static const Palette p[] = {
+            { "Neon Cyber", 0xff080a14, 0xff0d1124, 0xff141a33, 0xff232a4a, 0xff00e5ff, 0xff39ff88, 0xff7c5cff, { 0xff00e5ff, 0xff7c5cff, 0xffff3df2, 0xffffb020 } },
+            { "Synthwave",  0xff12061e, 0xff1a0a2a, 0xff24103a, 0xff3a1d55, 0xffff5ea0, 0xff3cc8ff, 0xffb450ff, { 0xffff5ea0, 0xffff8c3c, 0xffb450ff, 0xff3cc8ff } },
+            { "Acid",       0xff060c06, 0xff0b140b, 0xff122012, 0xff1f361f, 0xffaaff00, 0xff00ff8c, 0xff00c8ff, { 0xffaaff00, 0xff00ff8c, 0xffe6ff3c, 0xff00c8ff } },
+            { "Ice",        0xff050a14, 0xff0a1222, 0xff101c33, 0xff1d2e4d, 0xffa0e6ff, 0xff5aa0ff, 0xff7878ff, { 0xffa0e6ff, 0xff5aa0ff, 0xffdcf0ff, 0xff7878ff } },
+            { "Lava",       0xff100604, 0xff1a0b07, 0xff26110b, 0xff422016, 0xffff3c1e, 0xffffd23c, 0xffff5a78, { 0xffff3c1e, 0xffff8c00, 0xffffd23c, 0xffff5a78 } } };
+        return p[juce::jlimit (0, 4, i)];
+    }
+    constexpr int numPalettes = 5;
+
+    inline void applyPalette (int i)
+    {
+        const auto& p = palette (i);
+        col::bg = juce::Colour (p.bg); col::panel = juce::Colour (p.panel); col::panelHi = juce::Colour (p.panelHi); col::border = juce::Colour (p.border);
+        col::accent = juce::Colour (p.accent); col::accent2 = juce::Colour (p.accent2); col::purple = juce::Colour (p.purple);
+        for (int k = 0; k < 4; ++k) col::band[k] = juce::Colour (p.band[k]);
+    }
+
+    // Couleur par rôle : suit la palette en cours (0 accent, 1-4 bandes, 5 alerte, 6 rouge, 7 violet, 8 vert)
+    inline juce::Colour roleColour (int r)
+    {
+        switch (r)
+        {
+            case 1: case 2: case 3: case 4: return col::band[r - 1];
+            case 5: return col::warn;  case 6: return col::bad;
+            case 7: return col::purple; case 8: return col::accent2;
+            default: return col::accent;
+        }
+    }
+    inline void setRole (juce::Component& c, int role) { c.getProperties().set ("role", role); }
+    inline juce::Colour colourOf (const juce::Component& c, juce::Colour fallback)
+    {
+        const auto& v = c.getProperties()["role"];
+        return v.isVoid() ? fallback : roleColour ((int) v);
+    }
+
+    // Préférences d'affichage (palette, visualisation) : un fichier commun aux deux plugins
+    inline juce::PropertiesFile& uiSettings()
+    {
+        static juce::PropertiesFile f ([] { juce::PropertiesFile::Options o; o.applicationName = "MixPilot"; o.filenameSuffix = "settings";
+                                            o.folderName = "Rems Plugins"; o.osxLibrarySubFolder = "Application Support";
+                                            o.millisecondsBeforeSaving = 0; return o; }());   // 0 = écrit tout de suite
+        return f;
     }
 
     inline juce::Font font (float h, bool bold = false)
@@ -37,7 +83,9 @@ namespace mp::ui
     class StudioLook : public juce::LookAndFeel_V4
     {
     public:
-        StudioLook()
+        StudioLook() { refresh(); }
+
+        void refresh()
         {
             setColour (juce::ComboBox::backgroundColourId, col::panelHi);
             setColour (juce::ComboBox::outlineColourId,    col::border);
@@ -63,7 +111,7 @@ namespace mp::ui
             const float r = juce::jmin (b.getWidth(), b.getHeight()) * 0.5f;
             const auto c  = b.getCentre();
             const float a = start + pos * (end - start);
-            const auto accent = s.findColour (juce::Slider::rotarySliderFillColourId);
+            const auto accent = colourOf (s, s.findColour (juce::Slider::rotarySliderFillColourId));
 
             juce::Path track; track.addCentredArc (c.x, c.y, r - 3, r - 3, 0, start, end, true);
             g.setColour (col::border);
@@ -75,12 +123,14 @@ namespace mp::ui
             if (std::abs (a - from) > 0.01f)
             {
                 juce::Path v; v.addCentredArc (c.x, c.y, r - 3, r - 3, 0, juce::jmin (from, a), juce::jmax (from, a), true);
+                g.setColour (accent.withAlpha (0.25f));   // halo néon
+                g.strokePath (v, juce::PathStrokeType (7.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
                 g.setColour (accent);
                 g.strokePath (v, juce::PathStrokeType (3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
             }
 
             const float kr = r - 9;
-            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2b3039), c.x, c.y - kr, juce::Colour (0xff181b20), c.x, c.y + kr, false));
+            g.setGradientFill (juce::ColourGradient (col::panelHi.brighter (0.15f), c.x, c.y - kr, col::bg, c.x, c.y + kr, false));
             g.fillEllipse (c.x - kr, c.y - kr, kr * 2, kr * 2);
             g.setColour (col::border.brighter (0.2f));
             g.drawEllipse (c.x - kr, c.y - kr, kr * 2, kr * 2, 1.0f);
@@ -102,7 +152,7 @@ namespace mp::ui
             g.fillRoundedRectangle (cx - 1.5f, (float) y, 3.0f, (float) h, 1.5f);
             g.setColour (col::textDim.withAlpha (0.4f));
             g.drawHorizontalLine ((int) zeroY, cx - 6, cx + 6);
-            const auto accent = s.findColour (juce::Slider::trackColourId);
+            const auto accent = colourOf (s, s.findColour (juce::Slider::trackColourId));
             g.setColour (accent);
             g.fillRect (juce::Rectangle<float> (cx - 1.5f, juce::jmin (pos, zeroY), 3.0f, std::abs (pos - zeroY)));
             g.setColour (col::text);
@@ -113,13 +163,39 @@ namespace mp::ui
         {
             auto r = b.getLocalBounds().toFloat().reduced (0.5f);
             const bool on = b.getToggleState();
-            auto fill = on ? b.findColour (juce::TextButton::buttonOnColourId) : b.findColour (juce::TextButton::buttonColourId);
+            if (b.getProperties()["rail"])   // entrée du rail de modules : pastille + contour néon si sélectionnée
+            {
+                const auto c = colourOf (b, col::accent);
+                if (on || over) { g.setColour (on ? col::panelHi : col::panel); g.fillRoundedRectangle (r, 8.0f); }
+                if (on) { g.setColour (c.withAlpha (0.25f)); g.drawRoundedRectangle (r.reduced (1.0f), 8.0f, 4.0f); g.setColour (c); g.drawRoundedRectangle (r.reduced (1.0f), 8.0f, 1.2f); }
+                const bool active = (bool) b.getProperties().getWithDefault ("active", true);
+                g.setColour (active ? c : col::border);
+                g.fillEllipse (r.getX() + 12, r.getCentreY() - 4, 8, 8);
+                return;
+            }
+            const auto accent = colourOf (b, b.findColour (juce::TextButton::buttonOnColourId));
+            auto fill = on ? accent.withAlpha (0.22f) : b.findColour (juce::TextButton::buttonColourId);
             if (over) fill = fill.brighter (0.08f);
             if (down) fill = fill.darker (0.1f);
             g.setColour (fill);
-            g.fillRoundedRectangle (r, 4.0f);
-            g.setColour (on ? fill.brighter (0.3f) : col::border);
-            g.drawRoundedRectangle (r, 4.0f, 1.0f);
+            g.fillRoundedRectangle (r, r.getHeight() * 0.5f);
+            if (on) { g.setColour (accent.withAlpha (0.3f)); g.drawRoundedRectangle (r.reduced (1.0f), r.getHeight() * 0.5f, 3.0f); }
+            g.setColour (on ? accent : col::border.brighter (0.2f));
+            g.drawRoundedRectangle (r, r.getHeight() * 0.5f, 1.0f);
+        }
+
+        void drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool) override
+        {
+            const bool on = b.getToggleState();
+            g.setFont (getTextButtonFont (b, b.getHeight()));
+            if (b.getProperties()["rail"])
+            {
+                g.setColour (on ? col::text : col::textDim);
+                g.drawText (b.getButtonText(), b.getLocalBounds().withTrimmedLeft (30), juce::Justification::centredLeft);
+                return;
+            }
+            g.setColour (on ? colourOf (b, col::accent).brighter (0.4f) : col::text.withAlpha (b.isEnabled() ? 1.0f : 0.4f));
+            g.drawText (b.getButtonText(), b.getLocalBounds(), juce::Justification::centred);
         }
 
         // Bulles d'aide ------------------------------------------------------
@@ -144,7 +220,7 @@ namespace mp::ui
         void drawTooltip (juce::Graphics& g, const juce::String& text, int w, int h) override
         {
             const auto r = juce::Rectangle<float> (0, 0, (float) w, (float) h);
-            g.setColour (juce::Colour (0xf0262a33)); g.fillRoundedRectangle (r, 6.0f);
+            g.setColour (col::panelHi.withAlpha (0.96f)); g.fillRoundedRectangle (r, 6.0f);
             g.setColour (col::accent.withAlpha (0.6f)); g.drawRoundedRectangle (r.reduced (0.5f), 6.0f, 1.0f);
             tooltipLayout (text).draw (g, r.reduced (12.0f, 9.0f));
         }
@@ -1026,8 +1102,10 @@ namespace mp::ui
     }
 
     // Slider rotatif standard avec valeur sous le knob
-    inline void setupKnob (juce::Slider& s, juce::Colour c = col::accent)
+    inline void setupKnob (juce::Slider& s, int role = 0)
     {
+        setRole (s, role);
+        const auto c = roleColour (role);
         s.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
         s.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 70, 16);
         s.setRotaryParameters (juce::MathConstants<float>::pi * 1.25f, juce::MathConstants<float>::pi * 2.75f, true);
@@ -1282,6 +1360,162 @@ namespace mp::ui
         juce::Viewport viewport;
         Page page;
         juce::TextButton closeBtn;
+    };
+
+
+    // -------------------------------------------------------------------------
+    //  Visualisation animée de la dynamique (5 modes au choix)
+    //  Chaque canal reçoit une activité 0..1 (ex. réduction de gain / 12 dB).
+    // -------------------------------------------------------------------------
+    class DynViz : public juce::Component, public juce::SettableTooltipClient
+    {
+    public:
+        enum Mode { Histo, Histo3D, Grains, Oscillo, Shock };
+        static juce::StringArray modeNames() { return { "Histo", "Histo 3D", "Grains", "Oscilloscope", "Shock wave" }; }
+        int mode = Grains;
+
+        // nombre de canaux, libellés et rôles de couleur (voir roleColour)
+        void setChannels (const juce::StringArray& labels, const std::vector<int>& roles)
+        {
+            ch.assign ((size_t) labels.size(), {});
+            for (int i = 0; i < labels.size(); ++i) { ch[(size_t) i].label = labels[i]; ch[(size_t) i].role = roles[(size_t) i]; }
+        }
+        void setValue (int i, float activity, const juce::String& text)
+        {
+            if (i < 0 || i >= (int) ch.size()) return;
+            ch[(size_t) i].value = juce::jlimit (0.0f, 1.0f, activity); ch[(size_t) i].text = text;
+        }
+        void tick() { repaint(); }
+
+        void paint (juce::Graphics& g) override
+        {
+            const double now = juce::Time::getMillisecondCounterHiRes() * 0.001;
+            const float dt = (float) juce::jlimit (0.0, 0.1, now - lastT); lastT = now;
+            const auto b = getLocalBounds().toFloat();
+            g.setColour (col::bg.darker (0.3f)); g.fillRoundedRectangle (b, 10.0f);
+            if (ch.empty()) return;
+            const float w = b.getWidth() / (float) ch.size();
+            for (size_t i = 0; i < ch.size(); ++i)
+            {
+                auto& c = ch[i];
+                const auto colr = roleColour (c.role);
+                auto r = juce::Rectangle<float> (b.getX() + w * (float) i, b.getY(), w, b.getHeight());
+                g.setColour (colr.withAlpha (0.05f)); g.fillRect (r.reduced (1.0f));
+                if (i > 0) { g.setColour (col::border); g.drawVerticalLine ((int) r.getX(), r.getY() + 6, r.getBottom() - 6); }
+                g.setColour (col::textDim); g.setFont (font (11.0f, true));
+                g.drawText (c.label, r.reduced (10, 8).removeFromTop (14), juce::Justification::topLeft);
+                g.setColour (col::text); g.setFont (font (13.0f, true));
+                g.drawText (c.text, r.reduced (8, 8).removeFromBottom (16), juce::Justification::centred);
+                c.smooth += (c.value - c.smooth) * juce::jmin (1.0f, dt * 12.0f);
+                auto area = r.reduced (12.0f, 28.0f);
+                switch (mode)
+                {
+                    case Histo:   drawHisto (g, area, c, colr, false); break;
+                    case Histo3D: drawHisto (g, area, c, colr, true);  break;
+                    case Oscillo: drawOscillo (g, area, c, colr, dt, (int) i); break;
+                    case Shock:   drawShock (g, area, c, colr, dt); break;
+                    default:      drawGrains (g, area, c, colr, dt); break;
+                }
+            }
+        }
+
+    private:
+        struct Ch
+        {
+            juce::String label, text; int role = 0; float value = 0, smooth = 0, last = 0, phase = 0;
+            std::vector<juce::Point<float>> p;              // grains : (angle, rayon relatif)
+            std::vector<juce::Point<float>> rings;          // onde de choc : (rayon relatif, opacité)
+        };
+        std::vector<Ch> ch;
+        double lastT = juce::Time::getMillisecondCounterHiRes() * 0.001;
+        juce::Random rnd;
+
+        static void glowLine (juce::Graphics& g, const juce::Path& p, juce::Colour c, float w)
+        {
+            g.setColour (c.withAlpha (0.2f)); g.strokePath (p, juce::PathStrokeType (w * 4));
+            g.setColour (c); g.strokePath (p, juce::PathStrokeType (w));
+        }
+
+        void drawHisto (juce::Graphics& g, juce::Rectangle<float> a, Ch& c, juce::Colour colr, bool depth)
+        {
+            const float h = juce::jmax (2.0f, c.smooth * a.getHeight());
+            const float bw = a.getWidth() * 0.45f, d = depth ? juce::jmin (16.0f, bw * 0.25f) : 0.0f;
+            auto bar = juce::Rectangle<float> (a.getCentreX() - bw * 0.5f - d * 0.5f, a.getBottom() - h, bw, h);
+            if (depth)
+            {
+                juce::Path side, top;
+                side.addQuadrilateral (bar.getRight(), bar.getY(), bar.getRight() + d, bar.getY() - d, bar.getRight() + d, bar.getBottom() - d, bar.getRight(), bar.getBottom());
+                top.addQuadrilateral (bar.getX(), bar.getY(), bar.getX() + d, bar.getY() - d, bar.getRight() + d, bar.getY() - d, bar.getRight(), bar.getY());
+                g.setColour (colr.withAlpha (0.35f)); g.fillPath (side);
+                g.setColour (colr); g.fillPath (top);
+            }
+            g.setGradientFill (juce::ColourGradient (colr, bar.getX(), bar.getY(), colr.withAlpha (0.2f), bar.getX(), bar.getBottom(), false));
+            g.fillRect (bar);
+            g.setColour (colr.withAlpha (0.25f)); g.fillRect (bar.withHeight (6).translated (0, -2));
+            g.setColour (juce::Colours::white.withAlpha (0.8f)); g.fillRect (bar.withHeight (2));
+        }
+
+        void drawGrains (juce::Graphics& g, juce::Rectangle<float> a, Ch& c, juce::Colour colr, float dt)
+        {
+            const float R = juce::jmin (a.getWidth(), a.getHeight()) * 0.5f - 2;
+            const auto ctr = a.getCentre();
+            if (c.p.empty()) for (int k = 0; k < 420; ++k) c.p.push_back ({ rnd.nextFloat() * 6.2832f, std::sqrt (rnd.nextFloat()) * 0.9f });
+            g.setColour (colr.withAlpha (0.06f)); g.fillEllipse (ctr.x - R, ctr.y - R, 2 * R, 2 * R);
+            g.setColour (colr.withAlpha (0.45f)); g.drawEllipse (ctr.x - R, ctr.y - R, 2 * R, 2 * R, 1.2f);
+            // figure de Chladni : plus la bande travaille, plus le motif est serré et les grains agités
+            const float gr = c.smooth * 4.0f, kick = juce::jmax (0.0f, c.value - c.last) * 6.0f;
+            const int k = 2 + (int) (gr + 0.5f); const float m = 1.0f + gr * 0.5f, pi = 3.14159f;
+            const float step = juce::jmin (1.0f, dt * 30.0f);
+            for (auto& q : c.p)
+            {
+                float& ang = q.x; float& rr = q.y;
+                const float sa = std::sin (k * ang), ca = std::cos (k * ang), sr = std::sin (pi * rr * m), cr = std::cos (pi * rr * m);
+                const float v = ca * sr;
+                // les grains glissent vers les lignes immobiles ; l'énergie les en éjecte
+                ang += step * 0.05f * v * k * sa * sr / (rr + 0.2f);
+                rr  -= step * 0.08f * v * ca * cr * pi * m;
+                ang += (rnd.nextFloat() - 0.5f) * 0.02f * (gr + kick);
+                rr  += (rnd.nextFloat() - 0.5f) * 0.02f * (gr * 0.5f + kick);
+                rr = juce::jlimit (0.0f, 0.95f, rr);
+                const float x = ctr.x + rr * R * std::cos (ang), y = ctr.y + rr * R * std::sin (ang);
+                g.setColour (colr.withAlpha (0.25f)); g.fillRect (x - 1.5f, y - 1.5f, 3.0f, 3.0f);
+                g.setColour (colr.brighter (0.5f)); g.fillRect (x - 0.6f, y - 0.6f, 1.3f, 1.3f);
+            }
+            c.last = c.value;
+        }
+
+        void drawOscillo (juce::Graphics& g, juce::Rectangle<float> a, Ch& c, juce::Colour colr, float dt, int idx)
+        {
+            c.phase += dt * (3.0f + 10.0f * c.smooth);
+            juce::Path p;
+            const float amp = (0.08f + 0.9f * c.smooth) * a.getHeight() * 0.45f, f = 0.05f + 0.025f * (float) idx;
+            for (float x = 0; x <= a.getWidth(); x += 2)
+            {
+                const float env = std::sin (3.14159f * x / a.getWidth());
+                const float y = a.getCentreY() - env * amp * (std::sin (x * f + c.phase) + 0.25f * std::sin (x * f * 3.1f - c.phase * 1.7f));
+                if (x == 0) p.startNewSubPath (a.getX() + x, y); else p.lineTo (a.getX() + x, y);
+            }
+            glowLine (g, p, colr, 2.0f);
+        }
+
+        void drawShock (juce::Graphics& g, juce::Rectangle<float> a, Ch& c, juce::Colour colr, float dt)
+        {
+            if (c.value > c.last + 0.04f || (c.rings.empty() && c.value > 0.05f)) c.rings.push_back ({ 0.05f, juce::jmin (1.0f, 0.4f + c.value) });
+            c.last = c.value;
+            const float R = juce::jmin (a.getWidth(), a.getHeight()) * 0.5f;
+            const auto ctr = a.getCentre();
+            for (auto& r : c.rings) { r.x += dt * 0.9f; r.y -= dt * 0.8f; }
+            c.rings.erase (std::remove_if (c.rings.begin(), c.rings.end(), [] (auto& r) { return r.y <= 0 || r.x > 1.2f; }), c.rings.end());
+            for (auto& r : c.rings)
+            {
+                const float rad = r.x * R;
+                g.setColour (colr.withAlpha (r.y * 0.25f)); g.drawEllipse (ctr.x - rad, ctr.y - rad, 2 * rad, 2 * rad, 6.0f);
+                g.setColour (colr.withAlpha (r.y)); g.drawEllipse (ctr.x - rad, ctr.y - rad, 2 * rad, 2 * rad, 1.5f);
+            }
+            const float core = 4 + c.smooth * R * 0.35f;
+            g.setColour (colr.withAlpha (0.3f)); g.fillEllipse (ctr.x - core * 1.6f, ctr.y - core * 1.6f, core * 3.2f, core * 3.2f);
+            g.setColour (colr); g.fillEllipse (ctr.x - core, ctr.y - core, 2 * core, 2 * core);
+        }
     };
 
     // Petit bouton "?"

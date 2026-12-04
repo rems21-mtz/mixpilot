@@ -47,6 +47,7 @@ public:
     mp::LoudnessMeter    inMeter, outMeter;
     mp::PeakHold         truePeak, inputPeak, truePeakReview;
     std::atomic<float>   glueGrDb { 0.0f };
+    std::atomic<float>   bandGrDb[4] {};         // per-band reduction (Multiband mode)
 
     // Assistant ---------------------------------------------------------------
     enum class Phase { Idle, WaitTracks, Listening, Verifying, Settling, Done, NoSignal };
@@ -121,6 +122,16 @@ private:
     float glueLowDb = 0, glueHighDb = 0;
     int   glueCount = 0;
     juce::AudioBuffer<float> bandLow, bandMid, bandHigh, dryDelayBuf;
+    // Multiband mode: 4 bands, LR4 crossovers with allpass compensation
+    juce::dsp::LinkwitzRileyFilter<float> xlp1, xhp1, xlp2, xhp2, xlp3, xhp3, xap2a, xap3a, xap3b;
+    mp::Compressor comps[4], glueDelay;          // glueDelay: same lookahead in Smooth mode (constant latency)
+    juce::AudioBuffer<float> bands[4];
+    float xf[3] { -1, -1, -1 };
+    juce::dsp::LinkwitzRileyFilter<float> sLp1, sHp1, sLp2, sHp2, sAp2;    // per-band width (side)
+    juce::dsp::LinkwitzRileyFilter<float> oLp1, oHp1, oLp2, oHp2, oAp2;    // per-band saturation (oversampled)
+    float dcX[2] {}, dcY[2] {};
+    int osOrder = 2;
+    mp::Dither dither;
     mp::BiquadState sideHp; mp::BiquadCoeffs sideHpCoeffs; float sideHpFreq = -1;
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampler;
     mp::LookaheadLimiter limiter, safetyLimiter;          // 2e étage : rattrape les micro-dépassements

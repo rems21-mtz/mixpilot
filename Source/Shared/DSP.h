@@ -258,6 +258,8 @@ namespace mp
     public:
         void prepare (double sampleRate) { sr = sampleRate; env = 0.0f; ms = 0.0f; updateTimes(); }
         void setRms (bool useRms) { rms = useRms; }
+        // Anticipation : le gain est calculé sur le signal "en avance" et appliqué au signal retardé (à appeler dans prepare)
+        void setLookahead (int samples) { laLen = std::max (0, samples); la.assign ((size_t) (2 * laLen), 0.0f); laPos = 0; }
 
         void setParams (float thresholdDb, float ratio_, float attackMs, float releaseMs, float kneeDb = 6.0f, float makeupDb = 0.0f)
         {
@@ -290,7 +292,13 @@ namespace mp
                 if (rms) { ms = peak * peak + rmsCoeff * (ms - peak * peak); level = std::sqrt (ms) * 1.414f; }
                 const float g  = computeGain (gainToDb (level));
                 const float ga = (1.0f + amount * (g - 1.0f)) * (1.0f + amount * (makeup - 1.0f));
-                for (int ch = 0; ch < nCh; ++ch) buf.getWritePointer (ch)[n] *= ga;
+                for (int ch = 0; ch < nCh; ++ch)
+                {
+                    float& x = buf.getWritePointer (ch)[n];
+                    if (laLen > 0) { float& slot = la[(size_t) (ch * laLen + laPos)]; const float d = slot; slot = x; x = d; }
+                    x *= ga;
+                }
+                if (laLen > 0) laPos = (laPos + 1) % laLen;
                 maxGr = std::max (maxGr, env * amount);
             }
             gainReductionDb.store (maxGr);
@@ -322,6 +330,7 @@ namespace mp
         float threshold = 0.0f, ratio = 1.0f, knee = 6.0f, makeup = 1.0f;
         float attMs = 10.0f, relMs = 100.0f, attCoeff = 0.0f, relCoeff = 0.0f;
         float env = 0.0f;
+        std::vector<float> la; int laLen = 0, laPos = 0;
     };
 
     // -------------------------------------------------------------------------
@@ -404,6 +413,33 @@ namespace mp
         std::vector<float> delay, boxRing, dqVal;
         std::vector<int64_t> dqIdx;
         int dqHead = 0, dqTail = 0;
+    };
+
+    // -------------------------------------------------------------------------
+    //  Dither TPDF : quantifie à "bits" bits avec un bruit triangulaire ;
+    //  "shape" repousse le bruit vers les aigus (moins audible).
+    // -------------------------------------------------------------------------
+    class Dither
+    {
+    public:
+        void reset() { err[0] = err[1] = 0.0f; }
+        void process (float* const* ch, int nCh, int n, int bits, bool shape)
+        {
+            if (bits <= 0) return;
+            const float lsb = std::ldexp (1.0f, -(bits - 1));
+            for (int c = 0; c < std::min (2, nCh); ++c)
+                for (int i = 0; i < n; ++i)
+                {
+                    const float v = ch[c][i] - (shape ? err[c] : 0.0f);
+                    const float d = (rnd.nextFloat() - rnd.nextFloat()) * lsb;
+                    const float q = std::round ((v + d) / lsb) * lsb;
+                    err[c] = q - v;
+                    ch[c][i] = q;
+                }
+        }
+    private:
+        juce::Random rnd;
+        float err[2] {};
     };
 
     // -------------------------------------------------------------------------
