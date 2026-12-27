@@ -159,6 +159,7 @@ MasterEditor::MasterEditor (MasterProcessor& p) : AudioProcessorEditor (&p), pro
     sliderAtt.push_back (std::make_unique<SA> (vts, "amount", amountSlider));
 
     assistantBtn.setColour (TextButton::buttonColourId, col::accent);
+    assistantBtn.setColour (TextButton::textColourOffId, Colour (0xff1a1206));
     assistantBtn.setTooltip (u ("Lance l'analyse complète (30 à 40 s) pendant le passage le plus fort : les pistes se corrigent, puis le Master cale l'équilibre et le volume."));
     assistantBtn.onClick = [this]
     {
@@ -396,6 +397,8 @@ void MasterEditor::paint (Graphics& g)
     g.drawText ("MIXPILOT", 18, 12, 110, 32, Justification::centredLeft);
     g.setColour (col::accent);
     g.drawText ("MASTER", 122, 12, 90, 32, Justification::centredLeft);
+    g.setFont (font (8.5f, true)); g.setColour (col::textDim);
+    g.drawText ("REMS PLUGINS", 18, 40, 110, 12, Justification::centredLeft);
 
     g.setFont (font (10.0f, true)); g.setColour (col::textDim);
     g.drawText ("STYLE",   genreBox.getX(),     4, 100, 12, Justification::left);

@@ -68,8 +68,9 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
     setLookAndFeel (&look);
     auto& vts = proc.apvts;
 
-    for (auto* z : { &linkZone, &statusZone, &detectZone }) addAndMakeVisible (z);
+    for (auto* z : { &linkZone, &statusZone }) addAndMakeVisible (z);
     for (auto& z : cardZones) addAndMakeVisible (z);
+    cardZones[5].setTooltip (u ("SHAPE : EQ attaque/corps, EQ dynamique, suppresseur de résonances, profils."));
     linkZone.setTooltip (u ("Vert : un MixPilot Master est présent, cette piste suit son style, sa sortie et ses corrections. Gris : la piste fonctionne seule."));
     statusZone.setTooltip (u ("État de l'analyse de la piste et réglages qu'elle suit."));
     detectZone.setTooltip (u ("Instrument reconnu et son caractère : répartition graves/médiums/aigus, côté percussif (attaques rapides) ou tenu."));
@@ -142,6 +143,10 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
     shapeBtn.setColour (TextButton::buttonColourId, col::accent2.darker (0.35f));
     shapeBtn.setTooltip ("Attack/tone EQ, dynamic EQ, resonance suppressor and profiles.");
     shapeBtn.onClick = [this] { shape.setVisible (true); shape.toFront (true); };
+    shapeCardBtn.setColour (TextButton::buttonColourId, Colours::transparentBlack);
+    shapeCardBtn.setTooltip ("SHAPE: attack/tone EQ, dynamic EQ, resonance suppressor, profiles. Click to open.");
+    shapeCardBtn.onClick = shapeBtn.onClick;
+    addAndMakeVisible (shapeCardBtn);
     addAndMakeVisible (shapeBtn);
     addChildComponent (shape);
 
@@ -184,7 +189,6 @@ void TrackEditor::timerCallback()
     listenBtn.setEnabled (! listening);
     followBtn.setEnabled (proc.isLinked());
     repaint (0, 0, getWidth(), spectrum.getY());
-    repaint (detectArea);
     for (auto& c : cards) repaint (c);
 }
 
@@ -234,8 +238,9 @@ void TrackEditor::paint (Graphics& g)
         g.drawText (proc.getStatusText(), r.reduced (12, 0).withTrimmedRight (300), Justification::centredLeft);
     }
 
-    drawDetection (g, detectArea);
-    for (int i = 0; i < 5; ++i) drawCard (g, i);
+    g.setFont (font (8.5f, true)); g.setColour (col::textDim);
+    g.drawText ("REMS PLUGINS", 18, 40, 110, 12, Justification::centredLeft);
+    for (int i = 0; i < 6; ++i) drawCard (g, i);
 }
 
 void TrackEditor::drawDetection (Graphics& g, Rectangle<int> area)
@@ -421,6 +426,20 @@ void TrackEditor::drawCard (Graphics& g, int i)
             }
             break;
         }
+        case 5:
+        {
+            g.setFont (font (11.0f, true)); g.setColour (col::text);
+            g.drawText ("SHAPE", area.reduced (12, 10).removeFromTop (22), Justification::centredLeft);
+            const auto& ap = proc.apvts;
+            auto v = [&] (const char* id) { return ap.getRawParameterValue (id)->load(); };
+            int nDyn = 0, nRes = 0;
+            for (auto& d : proc.dyn) nDyn += d.on.load() && std::abs (d.rangeDb.load()) > 0.05f;
+            for (auto& r : proc.res) nRes += r.on.load();
+            const bool on = v ("shapeOn") > 0.5f;
+            big (on ? String (v ("shapeAuto") > 0.5f ? "Auto" : "Manual") : String ("Off"), on ? col::text : col::textDim);
+            small ("Attack / tone EQ · " + String (nDyn) + " dynamic band(s) · " + String (nRes) + " resonance(s)");
+            break;
+        }
         default: break;
     }
 }
@@ -445,13 +464,12 @@ void TrackEditor::resized()
     tipsBar.setBounds (16, 100, getWidth() - 32, 30);
 
     const int top = 138, h = 236;
-    spectrum.setBounds (16, top, 680, h);
-    detectArea = { 706, top, getWidth() - 706 - 16, h };
-    detectZone.setBounds (detectArea);
+    spectrum.setBounds (16, top, getWidth() - 32, h);
 
     const int cy = top + h + 10, ch = getHeight() - cy - 14;
-    const int cw = (getWidth() - 32 - 4 * 8) / 5;
-    for (int i = 0; i < 5; ++i) { cards[i] = { 16 + i * (cw + 8), cy, cw, ch }; cardZones[i].setBounds (cards[i]); }
+    const int cw = (getWidth() - 32 - 5 * 8) / 6;
+    for (int i = 0; i < 6; ++i) { cards[i] = { 16 + i * (cw + 8), cy, cw, ch }; cardZones[i].setBounds (cards[i]); }
+    shapeCardBtn.setBounds (cards[5]);
 
     auto placePower = [] (TextButton& b, Rectangle<int> a) { b.setBounds (a.getX() + 10, a.getY() + 10, a.getWidth() - 20, 22); };
     placePower (gainOn, cards[0]); placePower (eqOn, cards[2]); placePower (compOn, cards[3]); placePower (duckOn, cards[4]);

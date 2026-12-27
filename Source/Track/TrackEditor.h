@@ -32,11 +32,11 @@ private:
     using BA = juce::AudioProcessorValueTreeState::ButtonAttachment;
     using CA = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
 
-    TrackHelpZone linkZone, statusZone, detectZone, cardZones[5];
+    TrackHelpZone linkZone, statusZone, detectZone, cardZones[6];
 
     juce::ComboBox instrumentBox, genreBox;
     juce::Slider amountSlider;
-    juce::TextButton shapeBtn { "SHAPE" }, listenBtn, bypassBtn { "BYPASS" }, followBtn, helpBtn;
+    juce::TextButton shapeBtn { "SHAPE" }, shapeCardBtn, listenBtn, bypassBtn { "BYPASS" }, followBtn, helpBtn;
     juce::TextButton gainOn { "GAIN" }, eqOn { "EQ" }, compOn { "COMPRESSION" }, duckOn { "ESPACE" };
     mp::ui::SpectrumView spectrum;
     mp::ui::TipsBar tipsBar;
@@ -47,7 +47,7 @@ private:
     std::unique_ptr<CA> instAtt, genreAtt;
     std::vector<std::unique_ptr<BA>> buttonAtt;
 
-    juce::Rectangle<int> statusArea, detectArea, linkArea, cards[5];
+    juce::Rectangle<int> statusArea, detectArea, linkArea, cards[6];
     float outShort = -70, compGr = 0, duckGr = 0, vDuckGr = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TrackEditor)
