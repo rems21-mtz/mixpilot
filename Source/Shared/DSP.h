@@ -365,6 +365,8 @@ namespace mp
     {
     public:
         static constexpr int kPhases = 8, kTaps = 8 * 32 + 1, kDelay = 16, kHist = 33;
+        using V = juce::dsp::SIMDRegister<float>;
+        static constexpr int kGroups = kPhases / (int) V::SIMDNumElements;
 
         TruePeakDetector()
         {
@@ -379,11 +381,12 @@ namespace mp
                 h[k] = (float) (sinc * w);
             }
             // y_p = somme_j x[n-j] * h[kPhases*j + p]  ->  fenêtre ordonnée ancien->récent : m = kHist-1-j
+            // stocké par échantillon de fenêtre (m), les 8 phases côte à côte : la boucle sur p se vectorise
             for (int p = 0; p < kPhases; ++p)
                 for (int j = 0; j < kHist; ++j)
                 {
                     const int k = kPhases * j + p;
-                    taps[(size_t) p][(size_t) (kHist - 1 - j)] = k < kTaps ? h[k] : 0.0f;
+                    taps[kHist - 1 - j][p] = k < kTaps ? h[k] : 0.0f;
                 }
         }
 
@@ -402,13 +405,14 @@ namespace mp
                     // tampon doublé : la fenêtre des kHist derniers échantillons est toujours contiguë
                     hb[(size_t) pos] = hb[(size_t) (pos + kHist)] = ch[c][i];
                     const float* win = hb.data() + pos + 1;     // du plus ancien au plus récent
-                    for (int p = 0; p < kPhases; ++p)
+                    // the phases run in SIMD lanes; each lane sums in the same order as before
+                    V acc[kGroups] {};
+                    for (int m = 0; m < kHist; ++m)
                     {
-                        const float* t = taps[p].data();
-                        float y = 0.0f;
-                        for (int m = 0; m < kHist; ++m) y += win[m] * t[m];
-                        peak = std::max (peak, std::abs (y));
+                        const V w = V::expand (win[m]);
+                        for (int g = 0; g < kGroups; ++g) acc[g] += w * V::fromRawArray (taps[m] + g * V::SIMDNumElements);
                     }
+                    for (auto& a : acc) { a = V::abs (a); for (size_t l = 0; l < V::SIMDNumElements; ++l) peak = std::max (peak, a.get (l)); }
                     ch[c][i] = win[kHist - 1 - kDelay];          // signal aligné (retard kDelay)
                 }
                 level[i] = peak;
@@ -418,7 +422,7 @@ namespace mp
 
     private:
         float h[kTaps] {};
-        std::array<std::array<float, kHist>, kPhases> taps {};   // coefficients par phase, ordre "ancien → récent"
+        alignas (64) float taps[kHist][kPhases] {};   // coefficients [échantillon de fenêtre, ancien → récent][phase], alignés pour le SIMD
         std::array<std::array<float, 2 * kHist>, 2> hist {};
         int pos = 0;
     };
