@@ -139,6 +139,12 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
 
     addAndMakeVisible (tipsBar);
 
+    shapeBtn.setColour (TextButton::buttonColourId, col::accent2.darker (0.35f));
+    shapeBtn.setTooltip ("Attack/tone EQ, dynamic EQ, resonance suppressor and profiles.");
+    shapeBtn.onClick = [this] { shape.setVisible (true); shape.toFront (true); };
+    addAndMakeVisible (shapeBtn);
+    addChildComponent (shape);
+
     spectrum.fftSize = mp::SpectrumAnalyzer::fftSize;
     spectrum.eqCurve = [this] (float f) { return proc.eqResponseDb (f); };
     spectrum.caption = u ("AVANT (gris) · APRÈS (bleu) · FORME IDÉALE (pointillés) · CORRECTION (vert)");
@@ -164,7 +170,7 @@ void TrackEditor::timerCallback()
     spectrum.specOut = proc.outAnalyzer.getDisplayDb();
     spectrum.sampleRate = proc.getCurrentSampleRate();
     spectrum.showTarget = proc.hasProfile();
-    spectrum.target = mp::instrumentProfile (proc.getResolvedInstrument()).shape;
+    spectrum.target = proc.getMatch() ? *proc.getMatch() : mp::instrumentProfile (proc.getResolvedInstrument()).shape;
     spectrum.repaint();
 
     outShort = proc.outMeter.getShortTerm();
@@ -225,7 +231,7 @@ void TrackEditor::paint (Graphics& g)
         const auto ph = proc.getPhase();
         g.setColour (ph == TrackProcessor::Phase::Locked ? col::good : (ph == TrackProcessor::Phase::NoSignal ? col::warn : col::text));
         g.setFont (font (12.5f, true));
-        g.drawText (proc.getStatusText(), r.reduced (12, 0).withTrimmedRight (220), Justification::centredLeft);
+        g.drawText (proc.getStatusText(), r.reduced (12, 0).withTrimmedRight (300), Justification::centredLeft);
     }
 
     drawDetection (g, detectArea);
@@ -434,6 +440,7 @@ void TrackEditor::resized()
     statusZone.setBounds (statusArea);
     bypassBtn.setBounds (statusArea.getRight() - 76, statusArea.getY() + 3, 70, 22);
     followBtn.setBounds (statusArea.getRight() - 206, statusArea.getY() + 3, 124, 22);
+    shapeBtn.setBounds (statusArea.getRight() - 284, statusArea.getY() + 3, 70, 22);
 
     tipsBar.setBounds (16, 100, getWidth() - 32, 30);
 
@@ -450,4 +457,5 @@ void TrackEditor::resized()
     placePower (gainOn, cards[0]); placePower (eqOn, cards[2]); placePower (compOn, cards[3]); placePower (duckOn, cards[4]);
 
     help->setBounds (getLocalBounds());
+    shape.setBounds (getLocalBounds());
 }

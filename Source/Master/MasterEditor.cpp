@@ -291,6 +291,11 @@ MasterEditor::MasterEditor (MasterProcessor& p) : AudioProcessorEditor (&p), pro
     addAndMakeVisible (reviewBtn);
     review = std::make_unique<ReviewOverlay>();
     addChildComponent (*review);
+    linkBtn.setColour (TextButton::buttonColourId, col::accent.withAlpha (0.35f));
+    linkBtn.setTooltip ("Link view: the EQ of every linked track on one graph.");
+    linkBtn.onClick = [this] { linkView.setVisible (true); linkView.toFront (true); };
+    addAndMakeVisible (linkBtn);
+    addChildComponent (linkView);
 
     setSize (1040, 764);
     startTimerHz (30);
@@ -690,5 +695,7 @@ void MasterEditor::resized()
 
     help->setBounds (getLocalBounds());
     review->setBounds (getLocalBounds());
+    linkView.setBounds (getLocalBounds());
+    linkBtn.setBounds (tracksArea.getRight() - 204, tracksArea.getY() + 8, 56, 22);
     reviewBtn.setBounds (tracksArea.getRight() - 140, tracksArea.getY() + 8, 128, 22);
 }

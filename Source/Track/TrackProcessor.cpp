@@ -29,7 +29,30 @@ AudioProcessorValueTreeState::ParameterLayout TrackProcessor::createLayout()
     l.add (std::make_unique<AudioParameterBool>   (ParameterID { "duckOn", 1 }, "Espace actif", true));
     l.add (std::make_unique<AudioParameterBool>   (ParameterID { "bypass", 1 }, "Bypass", false));
     l.add (std::make_unique<AudioParameterBool>   (ParameterID { "followMaster", 1 }, String::fromUTF8 ("Suivre les corrections du Master"), true));
+    auto db = AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; });
+    for (auto id : { "aLow", "aMid", "aHigh", "tLow", "tMid", "tHigh" })
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { id, 1 }, String ("Shape ") + id, NormalisableRange<float> (-12, 12, 0.1f), 0.0f, db));
+    l.add (std::make_unique<AudioParameterBool> (ParameterID { "shapeOn", 1 },   "Shape on", true));
+    l.add (std::make_unique<AudioParameterBool> (ParameterID { "shapeAuto", 1 }, "Shape auto", true));
+    l.add (std::make_unique<AudioParameterBool> (ParameterID { "dynOn", 1 },     "Dynamic EQ on", false));
+    const float defF[3] = { 200.0f, 2500.0f, 8000.0f };
+    for (int i = 0; i < kDynBands; ++i)
+    {
+        const String n (i + 1);
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "dFreq" + n, 1 }, "Dyn freq " + n, NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.3f), defF[i],
+                                                                AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v)) + " Hz"; })));
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "dRange" + n, 1 }, "Dyn range " + n, NormalisableRange<float> (-12, 12, 0.1f), 0.0f, db));
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "dThr" + n, 1 }, "Dyn threshold " + n, NormalisableRange<float> (-60, 0, 0.5f), -30.0f, db));
+    }
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "resAmt", 1 }, "Resonance suppressor", NormalisableRange<float> (0, 1), 0.0f, pc));
     return l;
+}
+
+namespace
+{
+    // everything a profile stores (besides the captured spectrum)
+    const char* const kProfileParams[] = { "instrument", "amount", "shapeOn", "shapeAuto", "aLow", "aMid", "aHigh", "tLow", "tMid", "tHigh",
+        "dynOn", "dFreq1", "dRange1", "dThr1", "dFreq2", "dRange2", "dThr2", "dFreq3", "dRange3", "dThr3", "resAmt" };
 }
 
 TrackProcessor::TrackProcessor()
@@ -42,6 +65,7 @@ TrackProcessor::TrackProcessor()
     vLp1.setType (dsp::LinkwitzRileyFilterType::lowpass);  vHp1.setType (dsp::LinkwitzRileyFilterType::highpass);
     vLp2.setType (dsp::LinkwitzRileyFilterType::lowpass);  vHp2.setType (dsp::LinkwitzRileyFilterType::highpass);
     vAp2.setType (dsp::LinkwitzRileyFilterType::allpass);
+    for (auto& r : res) r.setResonanceMode();
     slot = mp::claimSlot (instanceId);
     lastListenRequest = mp::bus().listenRequest.load();
     startTimerHz (30);
@@ -64,6 +88,9 @@ void TrackProcessor::prepareToPlay (double sr, int block)
     currentSR = sr;
     const int nCh = jlimit (1, 2, getTotalNumOutputChannels());
     eq.prepare (sr);
+    shaper.prepare (sr);
+    for (auto& d : dyn) d.prepare (sr);
+    for (auto& r : res) r.prepare (sr);
     comp.prepare (sr);
     dsp::ProcessSpec spec { sr, (uint32) jmax (block, 32), (uint32) nCh };
     for (auto* f : { &duckLp, &duckHp }) { f->prepare (spec); f->setCutoffFrequency (180.0f); }
@@ -151,6 +178,11 @@ void TrackProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
 
     // 1) Coupe-bas + EQ
     eq.process (buffer);
+
+    // 1b) Shape: attack/tone EQ, dynamic EQ, resonance suppressor
+    shaper.process (buffer);
+    for (auto& d : dyn) d.process (buffer);
+    for (auto& r : res) r.process (buffer);
 
     // 2) Compression
     if (compActive.load() && param ("compOn") > 0.5f)
@@ -303,7 +335,7 @@ void TrackProcessor::solve()
         others.push_back (o);
     }
 
-    correction = mp::solveTrack (inst, learned, learnedLufs, getEffectiveGenre(), getEffectiveOutput(), param ("amount"), others, kickPresent, voicePresent);
+    correction = mp::solveTrack (inst, learned, learnedLufs, getEffectiveGenre(), getEffectiveOutput(), param ("amount"), others, kickPresent, voicePresent, getMatch());
 
     // Ce que cette piste apporte au mix après ses propres corrections
     const float trimNow = correction.trimDb + trimResidual;
@@ -357,11 +389,76 @@ void TrackProcessor::applyCorrection()
     appliedTrim.store (trim);
 }
 
+void TrackProcessor::updateShape()
+{
+    const bool on = param ("shapeOn") > 0.5f && param ("bypass") < 0.5f;
+    mp::ShapeGains g;
+    if (on)
+    {
+        const auto a = param ("shapeAuto") > 0.5f && learned.valid ? mp::autoShape (resolvedInstrument.load()) : mp::ShapeGains {};
+        const float k = param ("amount");
+        const char* ids[6] = { "aLow", "aMid", "aHigh", "tLow", "tMid", "tHigh" };
+        for (int i = 0; i < 3; ++i) { g.attack[i] = a.attack[i] * k + param (ids[i]); g.tone[i] = a.tone[i] * k + param (ids[3 + i]); }
+    }
+    shaper.setGains (g);
+
+    for (int i = 0; i < kDynBands; ++i)
+    {
+        const String n (i + 1);
+        dyn[i].freq.store (param (("dFreq" + n).toRawUTF8())); dyn[i].rangeDb.store (param (("dRange" + n).toRawUTF8()));
+        dyn[i].thresholdDb.store (param (("dThr" + n).toRawUTF8()));
+        dyn[i].on.store (on && param ("dynOn") > 0.5f);
+    }
+
+    // resonances: re-detected twice a second from the input spectrum
+    const float amt = on ? param ("resAmt") : 0.0f;
+    if (amt > 0.01f && ++shapeTick % 15 == 0)
+    {
+        const auto f = mp::findResonances (inAnalyzer.getDisplayDb(), currentSR, mp::SpectrumAnalyzer::fftSize, kResBands);
+        for (int i = 0; i < kResBands; ++i)
+        {
+            const bool has = i < (int) f.size();
+            if (has) res[i].freq.store (f[(size_t) i]);
+            res[i].on.store (has);
+        }
+    }
+    for (auto& r : res) { r.rangeDb.store (-9.0f * amt); if (amt <= 0.01f) r.on.store (false); }
+}
+
+//==============================================================================
+bool TrackProcessor::saveProfile (const File& f) const
+{
+    XmlElement x ("MPPROFILE");
+    for (auto id : kProfileParams) x.setAttribute (id, (double) param (id));
+    if (learned.valid)   // spectrum grab: the EQ will match this shape
+    {
+        String b; for (auto v : learned.bandsDb) b << String (v, 2) << " ";
+        x.setAttribute ("spectrum", b.trim());
+    }
+    return x.writeTo (f);
+}
+
+bool TrackProcessor::loadProfile (const File& f)
+{
+    auto x = parseXML (f);
+    if (x == nullptr || ! x->hasTagName ("MPPROFILE")) return false;
+    for (auto id : kProfileParams)
+        if (x->hasAttribute (id))
+            if (auto* p = apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 ((float) x->getDoubleAttribute (id)));
+
+    StringArray b; b.addTokens (x->getStringAttribute ("spectrum"), " ", "");
+    hasMatch = b.size() == mp::kBands;
+    if (hasMatch) for (int k = 0; k < mp::kBands; ++k) matchTarget[(size_t) k] = b[k].getFloatValue();
+    if (learned.valid) solve();
+    return true;
+}
+
 //==============================================================================
 void TrackProcessor::timerCallback()
 {
     inAnalyzer.update();
     outAnalyzer.update();
+    updateShape();
 
     auto& b = mp::bus();
     if (slot < 0) slot = mp::claimSlot (instanceId);   // nouvelle tentative si le bus était plein
@@ -574,6 +671,12 @@ void TrackProcessor::getStateInformation (MemoryBlock& dest)
                           + String (learned.high, 4) + " " + String (learned.centroidHz, 1) + " " + String (learned.onsetRate, 3) + " "
                           + String (learned.sustain, 3) + " " + String (learned.modulation, 3) + " "
                           + String (learned.flatness, 4) + " " + String (learned.attackFrames, 2) + " " + String (learned.meanFrameDb, 2), nullptr);
+    state.removeChild (state.getChildWithName ("MATCH"), nullptr);
+    if (hasMatch)
+    {
+        ValueTree mt ("MATCH"); String mb; for (auto v : matchTarget) mb << String (v, 2) << " ";
+        mt.setProperty ("bands", mb.trim(), nullptr); state.appendChild (mt, nullptr);
+    }
     state.removeChild (state.getChildWithName ("LEARNED"), nullptr);
     state.appendChild (lt, nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, dest);
@@ -585,7 +688,13 @@ void TrackProcessor::setStateInformation (const void* data, int size)
     if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
     auto state = ValueTree::fromXml (*xml);
     const auto lt = state.getChildWithName ("LEARNED");
+    const auto mt = state.getChildWithName ("MATCH");
     apvts.replaceState (state);
+    {
+        StringArray mb; mb.addTokens (mt.getProperty ("bands").toString(), " ", "");
+        hasMatch = mb.size() == mp::kBands;
+        if (hasMatch) for (int k = 0; k < mp::kBands; ++k) matchTarget[(size_t) k] = mb[k].getFloatValue();
+    }
 
     if (lt.isValid() && (bool) lt.getProperty ("valid", false))
     {

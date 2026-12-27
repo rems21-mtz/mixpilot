@@ -2,6 +2,7 @@
 
 #include "TrackProcessor.h"
 #include "../Shared/UI.h"
+#include "ShapePanel.h"
 
 struct TrackHelpZone : public juce::Component, public juce::SettableTooltipClient
 {
@@ -35,11 +36,12 @@ private:
 
     juce::ComboBox instrumentBox, genreBox;
     juce::Slider amountSlider;
-    juce::TextButton listenBtn, bypassBtn { "BYPASS" }, followBtn, helpBtn;
+    juce::TextButton shapeBtn { "SHAPE" }, listenBtn, bypassBtn { "BYPASS" }, followBtn, helpBtn;
     juce::TextButton gainOn { "GAIN" }, eqOn { "EQ" }, compOn { "COMPRESSION" }, duckOn { "ESPACE" };
     mp::ui::SpectrumView spectrum;
     mp::ui::TipsBar tipsBar;
     std::unique_ptr<mp::ui::HelpOverlay> help;
+    ShapePanel shape { proc };
 
     std::unique_ptr<SA> amountAtt;
     std::unique_ptr<CA> instAtt, genreAtt;

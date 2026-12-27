@@ -6,6 +6,7 @@
 #include "../Shared/Analysis.h"
 #include "../Shared/Solver.h"
 #include "../Shared/SharedBus.h"
+#include "../Shared/Shaper.h"
 
 class TrackProcessor : public juce::AudioProcessor,
                        private juce::Timer
@@ -70,10 +71,18 @@ public:
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 
+    // Shape (attack/tone EQ, dynamic EQ, resonance suppressor) and profiles
+    static constexpr int kDynBands = 3, kResBands = 4;
+    mp::DynBand dyn[kDynBands], res[kResBands];
+    bool saveProfile (const juce::File&) const;
+    bool loadProfile (const juce::File&);
+    const mp::Bands* getMatch() const { return hasMatch ? &matchTarget : nullptr; }
+
 private:
     void timerCallback() override;
     void solve();
     void applyCorrection();
+    void updateShape();
     float param (const char* id) const { return apvts.getRawParameterValue (id)->load(); }
 
     double currentSR = 48000.0;
@@ -85,6 +94,7 @@ private:
     // DSP
     mp::SmoothEQ<11> eq;              // 10 octaves + coupe-bas
     mp::Compressor comp;
+    mp::AttackToneEQ shaper;
     juce::dsp::LinkwitzRileyFilter<float> duckLp, duckHp;
     // instru complète : bande médium 800 Hz – 5 kHz creusée quand la voix chante
     juce::dsp::LinkwitzRileyFilter<float> vLp1, vHp1, vLp2, vHp2, vAp2;
@@ -110,6 +120,9 @@ private:
     int     lastListenRequest = 0;
     mp::LearnResult learned;
     mp::Detection   detection;
+    mp::Bands       matchTarget {};   // spectrum captured in a profile: the EQ matches it
+    bool            hasMatch = false;
+    int             shapeTick = 0;
     mp::TrackCorrection correction;
     float   learnedLufs = -70.0f, trimResidual = 0.0f;
     int64_t lastSolveMs = 0;
