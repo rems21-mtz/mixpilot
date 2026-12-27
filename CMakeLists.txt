@@ -45,7 +45,7 @@ endfunction()
 #  MixPilot Master  (à mettre sur la piste Master)
 # ---------------------------------------------------------------------------
 juce_add_plugin(MixPilotMaster
-    COMPANY_NAME                "Rems"
+    COMPANY_NAME                "Rems Plugins"
     BUNDLE_ID                   com.rems.mixpilot.master
     PLUGIN_MANUFACTURER_CODE    Rems
     PLUGIN_CODE                 Mpms
@@ -70,7 +70,7 @@ mixpilot_configure(MixPilotMaster)
 #  MixPilot Track  (à mettre sur chaque piste)
 # ---------------------------------------------------------------------------
 juce_add_plugin(MixPilotTrack
-    COMPANY_NAME                "Rems"
+    COMPANY_NAME                "Rems Plugins"
     BUNDLE_ID                   com.rems.mixpilot.track
     PLUGIN_MANUFACTURER_CODE    Rems
     PLUGIN_CODE                 Mptr
