@@ -13,18 +13,18 @@ namespace mp::ui
 {
     namespace col
     {
-        const juce::Colour bg        { 0xff121418 };
-        const juce::Colour panel     { 0xff1b1e24 };
-        const juce::Colour panelHi   { 0xff23272f };
-        const juce::Colour border    { 0xff2e333c };
-        const juce::Colour text      { 0xffd8dde6 };
-        const juce::Colour textDim   { 0xff7f8794 };
-        const juce::Colour accent    { 0xff4aa3ff };
-        const juce::Colour accent2   { 0xff36d6c3 };
-        const juce::Colour warn      { 0xffffa94d };
-        const juce::Colour good      { 0xff5fd38d };
-        const juce::Colour bad       { 0xffff5f6d };
-        const juce::Colour purple    { 0xffb48cff };   // correction demandée par le Master / référence
+        const juce::Colour bg        { 0xff0d0a07 };
+        const juce::Colour panel     { 0xff15110c };
+        const juce::Colour panelHi   { 0xff2a2016 };
+        const juce::Colour border    { 0xff3a2d1c };
+        const juce::Colour text      { 0xfff0e2c8 };
+        const juce::Colour textDim   { 0xff9a8a70 };
+        const juce::Colour accent    { 0xffe3b45c };
+        const juce::Colour accent2   { 0xffffd27a };
+        const juce::Colour warn      { 0xffff9a3d };
+        const juce::Colour good      { 0xff7fd18b };
+        const juce::Colour bad       { 0xffff4d6d };
+        const juce::Colour purple    { 0xffe8a0c8 };   // correction demandée par le Master / référence
     }
 
     inline juce::Font font (float h, bool bold = false)

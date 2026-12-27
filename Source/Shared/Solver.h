@@ -50,7 +50,8 @@ namespace mp
     }
 
     inline TrackCorrection solveTrack (int inst, const LearnResult& me, float learnedLufs, int genre, int output, float amount,
-                                       const std::vector<OtherTrack>& others, bool kickPresent, bool voicePresent = false)
+                                       const std::vector<OtherTrack>& others, bool kickPresent, bool voicePresent = false,
+                                       const Bands* matchShape = nullptr)
     {
         TrackCorrection c;
         const auto& ip = instrumentProfile (inst);
@@ -69,7 +70,7 @@ namespace mp
         if (me.valid)
         {
             // une instru complète vise l'équilibre d'un mix du style choisi
-            const Bands& shape = inst == Instrumental ? gp.masterCurve : ip.shape;
+            const Bands& shape = matchShape ? *matchShape : (inst == Instrumental ? gp.masterCurve : ip.shape);
             const Bands meas = normalised (me.bandsDb, ip.weight);
             const Bands targ = normalised (shape,      ip.weight);
             Bands diff {};

@@ -2,6 +2,7 @@
 
 #include "MasterProcessor.h"
 #include "../Shared/UI.h"
+#include "LinkView.h"
 
 // Zone passive qui affiche une bulle d'aide au survol
 struct HelpZone : public juce::Component, public juce::SettableTooltipClient
@@ -73,7 +74,8 @@ private:
     mp::ui::TipsBar tipsBar;
     std::unique_ptr<mp::ui::HelpOverlay> help;
     std::unique_ptr<mp::ui::ReviewOverlay> review;
-    juce::TextButton reviewBtn;
+    juce::TextButton reviewBtn, linkBtn { "LINK" };
+    LinkView linkView;
     int reviewTick = 0;
     std::unique_ptr<juce::FileChooser> chooser;
 

@@ -65,10 +65,11 @@ namespace
 
 TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (p)
 {
+    proc.editorsOpen++;
     setLookAndFeel (&look);
     auto& vts = proc.apvts;
 
-    for (auto* z : { &linkZone, &statusZone, &detectZone }) addAndMakeVisible (z);
+    for (auto* z : { &linkZone, &statusZone }) addAndMakeVisible (z);
     for (auto& z : cardZones) addAndMakeVisible (z);
     linkZone.setTooltip (u ("Vert : un MixPilot Master est présent, cette piste suit son style, sa sortie et ses corrections. Gris : la piste fonctionne seule."));
     statusZone.setTooltip (u ("État de l'analyse de la piste et réglages qu'elle suit."));
@@ -76,8 +77,8 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
     cardZones[0].setTooltip (u ("GAIN : place la piste au bon niveau dans le mix (niveau mesuré → niveau visé)."));
     cardZones[1].setTooltip (u ("NETTOYAGE : coupe-bas qui retire les graves inutiles de cette piste."));
     cardZones[2].setTooltip (u ("EQ : vert = vers la forme idéale, orange = place laissée aux autres pistes, violet = demandé par le Master pour équilibrer le mix."));
-    cardZones[3].setTooltip (u ("COMPRESSION : stabilise la dynamique de la piste. GR = réduction de gain en cours."));
-    cardZones[4].setTooltip (u ("ESPACE : ducking de la basse sous le kick, creusement de l'instru complète sous la voix, ou anti-masquage entre pistes."));
+    cardZones[4].setTooltip (u ("COMPRESSION : stabilise la dynamique de la piste. GR = réduction de gain en cours."));
+    cardZones[5].setTooltip (u ("ESPACE : ducking de la basse sous le kick, creusement de l'instru complète sous la voix, ou anti-masquage entre pistes."));
 
     instrumentBox.addItem ("Auto", 1);
     for (int i = 0; i < mp::NumInstruments; ++i) instrumentBox.addItem (instName (i), i + 2);
@@ -139,6 +140,16 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
 
     addAndMakeVisible (tipsBar);
 
+    shapeBtn.setColour (TextButton::buttonColourId, col::accent2.darker (0.35f));
+    shapeBtn.setTooltip ("Attack/tone EQ, dynamic EQ, resonance suppressor and profiles.");
+    shapeBtn.onClick = [this] { shape.setVisible (true); shape.toFront (true); };
+    shapeCardBtn.setColour (TextButton::buttonColourId, Colours::transparentBlack);
+    shapeCardBtn.setTooltip ("SHAPE: attack/tone EQ, dynamic EQ, resonance suppressor, profiles. Click to open.");
+    shapeCardBtn.onClick = shapeBtn.onClick;
+    addAndMakeVisible (shapeCardBtn);
+    addAndMakeVisible (shapeBtn);
+    addChildComponent (shape);
+
     spectrum.fftSize = mp::SpectrumAnalyzer::fftSize;
     spectrum.eqCurve = [this] (float f) { return proc.eqResponseDb (f); };
     spectrum.caption = u ("AVANT (gris) · APRÈS (bleu) · FORME IDÉALE (pointillés) · CORRECTION (vert)");
@@ -155,6 +166,7 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
 TrackEditor::~TrackEditor()
 {
     stopTimer();
+    proc.editorsOpen--;
     setLookAndFeel (nullptr);
 }
 
@@ -164,7 +176,7 @@ void TrackEditor::timerCallback()
     spectrum.specOut = proc.outAnalyzer.getDisplayDb();
     spectrum.sampleRate = proc.getCurrentSampleRate();
     spectrum.showTarget = proc.hasProfile();
-    spectrum.target = mp::instrumentProfile (proc.getResolvedInstrument()).shape;
+    spectrum.target = proc.getMatch() ? *proc.getMatch() : mp::instrumentProfile (proc.getResolvedInstrument()).shape;
     spectrum.repaint();
 
     outShort = proc.outMeter.getShortTerm();
@@ -178,7 +190,6 @@ void TrackEditor::timerCallback()
     listenBtn.setEnabled (! listening);
     followBtn.setEnabled (proc.isLinked());
     repaint (0, 0, getWidth(), spectrum.getY());
-    repaint (detectArea);
     for (auto& c : cards) repaint (c);
 }
 
@@ -225,11 +236,12 @@ void TrackEditor::paint (Graphics& g)
         const auto ph = proc.getPhase();
         g.setColour (ph == TrackProcessor::Phase::Locked ? col::good : (ph == TrackProcessor::Phase::NoSignal ? col::warn : col::text));
         g.setFont (font (12.5f, true));
-        g.drawText (proc.getStatusText(), r.reduced (12, 0).withTrimmedRight (220), Justification::centredLeft);
+        g.drawText (proc.getStatusText(), r.reduced (12, 0).withTrimmedRight (300), Justification::centredLeft);
     }
 
-    drawDetection (g, detectArea);
-    for (int i = 0; i < 5; ++i) drawCard (g, i);
+    g.setFont (font (8.5f, true)); g.setColour (col::textDim);
+    g.drawText ("REMS PLUGINS", 18, 40, 110, 12, Justification::centredLeft);
+    for (int i = 0; i < 6; ++i) drawCard (g, i);
 }
 
 void TrackEditor::drawDetection (Graphics& g, Rectangle<int> area)
@@ -361,13 +373,13 @@ void TrackEditor::drawCard (Graphics& g, int i)
             break;
         }
 
-        case 3:
+        case 4:
             big (has ? String (c.compRatio, 1) + ":1" : String());
             small (has ? u ("Attaque ") + String (roundToInt (c.compAttackMs)) + u (" ms · relâchement ") + String (roundToInt (c.compReleaseMs)) + " ms" : u ("Stabilise la dynamique"));
             grBar (compGr, "GR");
             break;
 
-        case 4:
+        case 5:
         {
             const int inst = proc.getResolvedInstrument();
             if (inst == mp::Instrumental && c.voiceDuckDb > 0.05f)
@@ -415,6 +427,20 @@ void TrackEditor::drawCard (Graphics& g, int i)
             }
             break;
         }
+        case 3:
+        {
+            g.setFont (font (11.0f, true)); g.setColour (col::text);
+            g.drawText ("SHAPE", area.reduced (12, 10).removeFromTop (22), Justification::centredLeft);
+            const auto& ap = proc.apvts;
+            auto v = [&] (const char* id) { return ap.getRawParameterValue (id)->load(); };
+            int nDyn = 0, nRes = 0;
+            for (auto& d : proc.dyn) nDyn += d.on.load() && std::abs (d.rangeDb.load()) > 0.05f;
+            for (auto& r : proc.res) nRes += r.on.load();
+            const bool on = v ("shapeOn") > 0.5f;
+            big (on ? String (v ("shapeAuto") > 0.5f ? "Auto" : "Manual") : String ("Off"), on ? col::text : col::textDim);
+            small (u ("Attack / tone EQ · ") + String (nDyn) + u (" dynamic band(s) · ") + String (nRes) + " resonance(s)");
+            break;
+        }
         default: break;
     }
 }
@@ -434,20 +460,21 @@ void TrackEditor::resized()
     statusZone.setBounds (statusArea);
     bypassBtn.setBounds (statusArea.getRight() - 76, statusArea.getY() + 3, 70, 22);
     followBtn.setBounds (statusArea.getRight() - 206, statusArea.getY() + 3, 124, 22);
+    shapeBtn.setBounds (statusArea.getRight() - 284, statusArea.getY() + 3, 70, 22);
 
     tipsBar.setBounds (16, 100, getWidth() - 32, 30);
 
     const int top = 138, h = 236;
-    spectrum.setBounds (16, top, 680, h);
-    detectArea = { 706, top, getWidth() - 706 - 16, h };
-    detectZone.setBounds (detectArea);
+    spectrum.setBounds (16, top, getWidth() - 32, h);
 
     const int cy = top + h + 10, ch = getHeight() - cy - 14;
-    const int cw = (getWidth() - 32 - 4 * 8) / 5;
-    for (int i = 0; i < 5; ++i) { cards[i] = { 16 + i * (cw + 8), cy, cw, ch }; cardZones[i].setBounds (cards[i]); }
+    const int cw = (getWidth() - 32 - 5 * 8) / 6;
+    for (int i = 0; i < 6; ++i) { cards[i] = { 16 + i * (cw + 8), cy, cw, ch }; cardZones[i].setBounds (cards[i]); }
+    shapeCardBtn.setBounds (cards[3]);
 
     auto placePower = [] (TextButton& b, Rectangle<int> a) { b.setBounds (a.getX() + 10, a.getY() + 10, a.getWidth() - 20, 22); };
-    placePower (gainOn, cards[0]); placePower (eqOn, cards[2]); placePower (compOn, cards[3]); placePower (duckOn, cards[4]);
+    placePower (gainOn, cards[0]); placePower (eqOn, cards[2]); placePower (compOn, cards[4]); placePower (duckOn, cards[5]);
 
     help->setBounds (getLocalBounds());
+    shape.setBounds (getLocalBounds());
 }
