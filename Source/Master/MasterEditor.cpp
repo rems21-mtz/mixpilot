@@ -417,9 +417,20 @@ void MasterEditor::paint (Graphics& g)
             g.fillRoundedRectangle (r.toFloat().withWidth ((float) r.getWidth() * prog), 4);
         }
         const auto& op = mp::outputProfile ((int) proc.apvts.getRawParameterValue ("output")->load());
-        g.setColour (ph == MasterProcessor::Phase::NoSignal ? col::warn : (ph == MasterProcessor::Phase::Done ? col::good : col::text));
+        // 3 steps: ✓ done, ● running, ○ waiting
+        using P = MasterProcessor::Phase;
+        const int cur = ph == P::WaitTracks ? 0 : (ph == P::Listening || ph == P::Verifying) ? 1 : ph == P::Settling ? 2 : ph == P::Done ? 3 : -1;
+        const char* steps[3] = { "Tracks listen and correct", "Master listens to the mix", "Final level on target" };
+        auto sr = r.reduced (12, 0).removeFromLeft (640);
         g.setFont (font (12.5f, true));
-        g.drawText (proc.getStatusText(), r.reduced (12, 0), Justification::centredLeft);
+        for (int i = 0; i < 3; ++i)
+        {
+            auto cell = sr.removeFromLeft (213);
+            const bool done = cur > i, run = cur == i;
+            g.setColour (ph == P::NoSignal ? col::warn : done ? col::good : run ? col::accent2 : col::textDim);
+            g.drawText (String (done ? CharPointer_UTF8 ("\xe2\x9c\x93") : run ? CharPointer_UTF8 ("\xe2\x97\x8f") : CharPointer_UTF8 ("\xe2\x97\x8b")) + "  " + String (i + 1) + "  " + steps[i],
+                        cell, Justification::centredLeft);
+        }
         g.setColour (col::textDim); g.setFont (font (12.0f));
         const float defT = mp::outputLufs ((int) proc.apvts.getRawParameterValue ("output")->load(), (int) proc.apvts.getRawParameterValue ("genre")->load());
         g.drawText (u ("Cible : ") + String (proc.hasLearned() ? proc.getTargetLufs() : defT, 1) + " LUFS  |  " + String (op.ceilingDb, 1) + " dBTP"
@@ -587,7 +598,7 @@ void MasterEditor::drawTrackPanel (Graphics& g, Rectangle<int> area)
     auto r = area.reduced (14, 10);
     auto head = r.removeFromTop (18);
     drawSectionTitle (g, head, u ("PISTES RELIÉES (") + String ((int) tracks.size()) + ")");
-    r.removeFromTop (6);
+    r.removeFromTop (32);   // line of buttons (LINK, REVIEW)
 
     if (tracks.empty())
     {
@@ -699,6 +710,6 @@ void MasterEditor::resized()
     help->setBounds (getLocalBounds());
     review->setBounds (getLocalBounds());
     linkView.setBounds (getLocalBounds());
-    linkBtn.setBounds (tracksArea.getRight() - 204, tracksArea.getY() + 8, 56, 22);
-    reviewBtn.setBounds (tracksArea.getRight() - 140, tracksArea.getY() + 8, 128, 22);
+    linkBtn.setBounds (tracksArea.getX() + 12, tracksArea.getY() + 32, 56, 22);
+    reviewBtn.setBounds (tracksArea.getX() + 76, tracksArea.getY() + 32, 160, 22);
 }

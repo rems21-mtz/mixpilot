@@ -70,15 +70,14 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
 
     for (auto* z : { &linkZone, &statusZone }) addAndMakeVisible (z);
     for (auto& z : cardZones) addAndMakeVisible (z);
-    cardZones[5].setTooltip (u ("SHAPE : EQ attaque/corps, EQ dynamique, suppresseur de résonances, profils."));
     linkZone.setTooltip (u ("Vert : un MixPilot Master est présent, cette piste suit son style, sa sortie et ses corrections. Gris : la piste fonctionne seule."));
     statusZone.setTooltip (u ("État de l'analyse de la piste et réglages qu'elle suit."));
     detectZone.setTooltip (u ("Instrument reconnu et son caractère : répartition graves/médiums/aigus, côté percussif (attaques rapides) ou tenu."));
     cardZones[0].setTooltip (u ("GAIN : place la piste au bon niveau dans le mix (niveau mesuré → niveau visé)."));
     cardZones[1].setTooltip (u ("NETTOYAGE : coupe-bas qui retire les graves inutiles de cette piste."));
     cardZones[2].setTooltip (u ("EQ : vert = vers la forme idéale, orange = place laissée aux autres pistes, violet = demandé par le Master pour équilibrer le mix."));
-    cardZones[3].setTooltip (u ("COMPRESSION : stabilise la dynamique de la piste. GR = réduction de gain en cours."));
-    cardZones[4].setTooltip (u ("ESPACE : ducking de la basse sous le kick, creusement de l'instru complète sous la voix, ou anti-masquage entre pistes."));
+    cardZones[4].setTooltip (u ("COMPRESSION : stabilise la dynamique de la piste. GR = réduction de gain en cours."));
+    cardZones[5].setTooltip (u ("ESPACE : ducking de la basse sous le kick, creusement de l'instru complète sous la voix, ou anti-masquage entre pistes."));
 
     instrumentBox.addItem ("Auto", 1);
     for (int i = 0; i < mp::NumInstruments; ++i) instrumentBox.addItem (instName (i), i + 2);
@@ -372,13 +371,13 @@ void TrackEditor::drawCard (Graphics& g, int i)
             break;
         }
 
-        case 3:
+        case 4:
             big (has ? String (c.compRatio, 1) + ":1" : String());
             small (has ? u ("Attaque ") + String (roundToInt (c.compAttackMs)) + u (" ms · relâchement ") + String (roundToInt (c.compReleaseMs)) + " ms" : u ("Stabilise la dynamique"));
             grBar (compGr, "GR");
             break;
 
-        case 4:
+        case 5:
         {
             const int inst = proc.getResolvedInstrument();
             if (inst == mp::Instrumental && c.voiceDuckDb > 0.05f)
@@ -426,7 +425,7 @@ void TrackEditor::drawCard (Graphics& g, int i)
             }
             break;
         }
-        case 5:
+        case 3:
         {
             g.setFont (font (11.0f, true)); g.setColour (col::text);
             g.drawText ("SHAPE", area.reduced (12, 10).removeFromTop (22), Justification::centredLeft);
@@ -437,7 +436,7 @@ void TrackEditor::drawCard (Graphics& g, int i)
             for (auto& r : proc.res) nRes += r.on.load();
             const bool on = v ("shapeOn") > 0.5f;
             big (on ? String (v ("shapeAuto") > 0.5f ? "Auto" : "Manual") : String ("Off"), on ? col::text : col::textDim);
-            small ("Attack / tone EQ · " + String (nDyn) + " dynamic band(s) · " + String (nRes) + " resonance(s)");
+            small (u ("Attack / tone EQ · ") + String (nDyn) + u (" dynamic band(s) · ") + String (nRes) + " resonance(s)");
             break;
         }
         default: break;
@@ -469,10 +468,10 @@ void TrackEditor::resized()
     const int cy = top + h + 10, ch = getHeight() - cy - 14;
     const int cw = (getWidth() - 32 - 5 * 8) / 6;
     for (int i = 0; i < 6; ++i) { cards[i] = { 16 + i * (cw + 8), cy, cw, ch }; cardZones[i].setBounds (cards[i]); }
-    shapeCardBtn.setBounds (cards[5]);
+    shapeCardBtn.setBounds (cards[3]);
 
     auto placePower = [] (TextButton& b, Rectangle<int> a) { b.setBounds (a.getX() + 10, a.getY() + 10, a.getWidth() - 20, 22); };
-    placePower (gainOn, cards[0]); placePower (eqOn, cards[2]); placePower (compOn, cards[3]); placePower (duckOn, cards[4]);
+    placePower (gainOn, cards[0]); placePower (eqOn, cards[2]); placePower (compOn, cards[4]); placePower (duckOn, cards[5]);
 
     help->setBounds (getLocalBounds());
     shape.setBounds (getLocalBounds());
