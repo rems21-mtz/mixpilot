@@ -65,6 +65,7 @@ namespace
 
 TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (p)
 {
+    proc.editorsOpen++;
     setLookAndFeel (&look);
     auto& vts = proc.apvts;
 
@@ -165,6 +166,7 @@ TrackEditor::TrackEditor (TrackProcessor& p) : AudioProcessorEditor (&p), proc (
 TrackEditor::~TrackEditor()
 {
     stopTimer();
+    proc.editorsOpen--;
     setLookAndFeel (nullptr);
 }
 

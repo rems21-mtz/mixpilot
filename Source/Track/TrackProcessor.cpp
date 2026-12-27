@@ -127,7 +127,7 @@ void TrackProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
     auto* const* ch = buffer.getArrayOfWritePointers();
 
     inMeter.process (ch, nCh, n);
-    inAnalyzer.push (ch, nCh, n);
+    if (needIn.load (std::memory_order_relaxed)) inAnalyzer.push (ch, nCh, n);
     {
         float pk = 0; for (int c = 0; c < nCh; ++c) pk = jmax (pk, buffer.getMagnitude (c, 0, n));
         inputPeak.push (pk);
@@ -172,7 +172,7 @@ void TrackProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
 
     if (param ("bypass") > 0.5f)
     {
-        outMeter.process (ch, nCh, n); outAnalyzer.push (ch, nCh, n);
+        outMeter.process (ch, nCh, n); if (needOut.load (std::memory_order_relaxed)) outAnalyzer.push (ch, nCh, n);
         return;
     }
 
@@ -266,7 +266,7 @@ void TrackProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
         for (int i = 0; i < n; ++i) { const float g = trimGain.getNextValue(); for (int c = 0; c < nCh; ++c) ch[c][i] *= g; }
 
     outMeter.process (ch, nCh, n);
-    outAnalyzer.push (ch, nCh, n);
+    if (needOut.load (std::memory_order_relaxed)) outAnalyzer.push (ch, nCh, n);
 }
 
 //==============================================================================
@@ -456,8 +456,12 @@ bool TrackProcessor::loadProfile (const File& f)
 //==============================================================================
 void TrackProcessor::timerCallback()
 {
-    inAnalyzer.update();
-    outAnalyzer.update();
+    // input analyser: display, listening or resonance search; output analyser: display only
+    const bool editor = editorsOpen.load() > 0;
+    needIn.store (editor || phase == Phase::Listening || param ("resAmt") > 0.01f);
+    needOut.store (editor);
+    if (needIn.load())  inAnalyzer.update();
+    if (needOut.load()) outAnalyzer.update();
     updateShape();
 
     auto& b = mp::bus();

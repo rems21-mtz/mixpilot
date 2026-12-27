@@ -42,6 +42,7 @@ public:
     mp::SpectrumAnalyzer inAnalyzer, outAnalyzer;
     mp::LoudnessMeter inMeter, outMeter;
     mp::PeakHold inputPeak;
+    std::atomic<int> editorsOpen { 0 };   // the spectrum analysers only run when something needs them (saves CPU)
 
     enum class Phase { Idle, Listening, Solving, Settling, Locked, NoSignal };
     void   startListening (int seconds);
@@ -123,6 +124,7 @@ private:
     mp::Bands       matchTarget {};   // spectrum captured in a profile: the EQ matches it
     bool            hasMatch = false;
     int             shapeTick = 0;
+    std::atomic<bool> needIn { false }, needOut { false };
     mp::TrackCorrection correction;
     float   learnedLufs = -70.0f, trimResidual = 0.0f;
     int64_t lastSolveMs = 0;
